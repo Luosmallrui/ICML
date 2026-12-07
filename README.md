@@ -24,5 +24,6 @@ latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
 ## 其他文件
 
 - `figures/`：图，以及画图脚本 `make_figures.py`、`framework.py`、`carrier_data.py`。脚本从代码仓库读取实验结果。
+- `data/`：原始实验输出（代码仓库的 `gonogo/out/`），包括各题池的 set、listwise 调用、duel、pointwise、PRM/ORM 分数和候选判分，以及导出脚本 `export_out.py`。导出了什么、改了什么，见 `data/README.md`。
 - `supplement/`：给审稿人的匿名补充材料，包括预注册计划、冻结的校准文件和预测、实验与分析代码、报告，以及 `MANIFEST.sha256`。由 `method_rewrite/make_supplement.py` 生成，同时生成 `supplement.zip`，zip 不入库。
 - 运行 `make_supplement.py` 需要 `method_rewrite/identifiers.local.txt`，每行一个禁止出现在补充材料里的个人标识。这个文件不入库，没有它脚本会报错。

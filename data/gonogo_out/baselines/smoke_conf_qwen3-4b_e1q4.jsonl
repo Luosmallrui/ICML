@@ -1,0 +1,4 @@
+{"pool": "e1q4", "pid": "aime24-10", "k": 2, "correct": false, "key": "20.3", "scorer": "qwen3-4b", "mean_logprob": -0.12743562778867173, "self_certainty": 24.87765869059488, "n_tokens": 3009, "n_prompt": 3113}
+{"pool": "e1q4", "pid": "aime24-10", "k": 5, "correct": false, "key": "107-\\sqrt{561}", "scorer": "qwen3-4b", "mean_logprob": -0.1695933451463842, "self_certainty": 25.565229795127014, "n_tokens": 2047, "n_prompt": 2151}
+{"pool": "e1q4", "pid": "aime24-10", "k": 7, "correct": true, "key": "104", "scorer": "qwen3-4b", "mean_logprob": -0.1633906416185825, "self_certainty": 24.424559021497863, "n_tokens": 3041, "n_prompt": 3145}
+{"pool": "e1q4", "pid": "aime24-10", "k": 8, "correct": false, "key": "16", "scorer": "qwen3-4b", "mean_logprob": -0.1525203743332465, "self_certainty": 24.603685312911363, "n_tokens": 2279, "n_prompt": 2383}

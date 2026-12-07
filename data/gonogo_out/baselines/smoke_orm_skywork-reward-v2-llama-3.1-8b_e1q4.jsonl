@@ -1,0 +1,4 @@
+{"pool": "e1q4", "pid": "aime24-10", "k": 2, "correct": false, "key": "20.3", "scorer": "skywork-reward-v2-llama-3.1-8b", "reward": 4.0, "x": 4.0, "n_prompt": 2787}
+{"pool": "e1q4", "pid": "aime24-10", "k": 5, "correct": false, "key": "107-\\sqrt{561}", "scorer": "skywork-reward-v2-llama-3.1-8b", "reward": 1.8359375, "x": 1.8359375, "n_prompt": 1985}
+{"pool": "e1q4", "pid": "aime24-10", "k": 7, "correct": true, "key": "104", "scorer": "skywork-reward-v2-llama-3.1-8b", "reward": 7.9375, "x": 7.9375, "n_prompt": 2863}
+{"pool": "e1q4", "pid": "aime24-10", "k": 8, "correct": false, "key": "16", "scorer": "skywork-reward-v2-llama-3.1-8b", "reward": 4.65625, "x": 4.65625, "n_prompt": 2263}

@@ -1,0 +1,786 @@
+{
+ "verdict": "PASS",
+ "line": "JUDGES PASS a=pass(1 decisive, 0 wrong sign, 0 wrong CI) b=pass(8/8 consistent, need 7) c=pass(qwen3-32b - gemma-3-12b = +4.5, CI +1.2..+7.8)",
+ "a": {
+  "ok": true,
+  "decisive": 1,
+  "wrong_point": 0,
+  "wrong_ci": 0
+ },
+ "b": {
+  "ok": true,
+  "consistent": 8,
+  "cells": 8,
+  "need": 7
+ },
+ "c": {
+  "applies": true,
+  "ok": true,
+  "est": 4.479166666666668,
+  "ci": [
+   1.2218104009828732,
+   7.8496164646257105
+  ],
+  "top": "qwen3-32b",
+  "bottom": "gemma-3-12b",
+  "gap_hat": 6.574686590871995
+ },
+ "replications": {
+  "qwen3-32b": {
+   "d": {
+    "applies": true,
+    "est": 3.4635416666666683,
+    "ci": [
+     0.35075126429638265,
+     6.5275421493919445
+    ],
+    "ok": true
+   },
+   "e": {
+    "est": -0.15285231564301335,
+    "ci": [
+     -0.18403368284858992,
+     -0.12057931886513168
+    ],
+    "ok": true
+   }
+  },
+  "gemma-3-12b": {
+   "d": {
+    "applies": false,
+    "est": -1.015625,
+    "ci": [
+     -3.819551611796981,
+     1.7432017262972137
+    ],
+    "ok": null
+   },
+   "e": {
+    "est": -0.07847346451997615,
+    "ci": [
+     -0.10683106624772101,
+     -0.0496573293316958
+    ],
+    "ok": true
+   }
+  },
+  "glm-4-9b": {
+   "d": {
+    "applies": false,
+    "est": -1.2239583333333326,
+    "ci": [
+     -3.8059551798775924,
+     1.4031466539754898
+    ],
+    "ok": null
+   },
+   "e": {
+    "est": -0.15058636453985297,
+    "ci": [
+     -0.18174156363177144,
+     -0.11928156331649935
+    ],
+    "ok": true
+   }
+  },
+  "llama-3.1-8b": {
+   "d": {
+    "applies": false,
+    "est": -0.4947916666666652,
+    "ci": [
+     -3.463648834019203,
+     2.551243979809207
+    ],
+    "ok": null
+   },
+   "e": {
+    "est": -0.12037368316438088,
+    "ci": [
+     -0.14977452587465112,
+     -0.09059614835971982
+    ],
+    "ok": true
+   }
+  }
+ },
+ "cells": [
+  {
+   "judge": "qwen3-32b",
+   "pool": "math_train",
+   "selector": "one call",
+   "gain": -11.128472222222225,
+   "gain_ci": [
+    -16.872648757484242,
+    -5.246718237224572
+   ],
+   "gain_hat": -10.244436666682667,
+   "gain_hat_registered": -10.244436666682667,
+   "D": -0.8840355555395583,
+   "D_ci": [
+    -6.927029515807578,
+    5.2327586329553455
+   ],
+   "decisive": "-",
+   "wrong_ci": false,
+   "wrong_point": 0.0,
+   "consistent": true
+  },
+  {
+   "judge": "qwen3-32b",
+   "pool": "math_train",
+   "selector": "3-order vote",
+   "gain": -6.822916666666667,
+   "gain_ci": [
+    -13.465758299027765,
+    -0.10459161436541159
+   ],
+   "gain_hat": -7.104742147694393,
+   "gain_hat_registered": -7.104742147694393,
+   "D": 0.28182548102772564,
+   "D_ci": [
+    -7.334376472287801,
+    7.9325261509215705
+   ],
+   "decisive": "-",
+   "wrong_ci": false,
+   "wrong_point": 0.0,
+   "consistent": true
+  },
+  {
+   "judge": "qwen3-32b",
+   "pool": "math_train",
+   "selector": "listwise posterior",
+   "gain": -0.15625,
+   "gain_ci": [
+    -2.68612888866492,
+    2.347243216511774
+   ],
+   "gain_hat": 0.06420819051322496,
+   "gain_hat_registered": 0.06420819051322496,
+   "D": -0.22045819051322496,
+   "D_ci": [
+    -4.277483940403113,
+    3.7101785278194694
+   ],
+   "decisive": "",
+   "wrong_ci": false,
+   "wrong_point": false,
+   "consistent": true
+  },
+  {
+   "judge": "qwen3-32b",
+   "pool": "math_train",
+   "selector": "duel posterior",
+   "gain": 0.6770833333333334,
+   "gain_ci": [
+    -2.897184923334461,
+    4.149379432624107
+   ],
+   "gain_hat": 1.8712570229888383,
+   "gain_hat_registered": 1.8712570229888383,
+   "D": -1.1941736896555049,
+   "D_ci": [
+    -6.5310847802049565,
+    3.952366394505238
+   ],
+   "decisive": "",
+   "wrong_ci": false,
+   "wrong_point": false,
+   "consistent": true
+  },
+  {
+   "judge": "qwen3-32b",
+   "pool": "aime_old",
+   "selector": "one call",
+   "gain": -4.440892098500626e-15,
+   "gain_ci": [
+    -4.939161278735636,
+    4.993759806019103
+   ],
+   "gain_hat": 0.5754190189978803,
+   "gain_hat_registered": 0.5754190189978803,
+   "D": -0.5754190189978847,
+   "D_ci": [
+    -6.8971940540579375,
+    5.481544709579893
+   ],
+   "decisive": "",
+   "wrong_ci": false,
+   "wrong_point": false,
+   "consistent": true
+  },
+  {
+   "judge": "qwen3-32b",
+   "pool": "aime_old",
+   "selector": "3-order vote",
+   "gain": 3.7500000000000013,
+   "gain_ci": [
+    -1.8349814544076233,
+    9.190684761558945
+   ],
+   "gain_hat": 2.9707110761195255,
+   "gain_hat_registered": 2.9707110761195255,
+   "D": 0.7792889238804759,
+   "D_ci": [
+    -7.07987381630562,
+    8.27519792721193
+   ],
+   "decisive": "",
+   "wrong_ci": false,
+   "wrong_point": false,
+   "consistent": true
+  },
+  {
+   "judge": "qwen3-32b",
+   "pool": "aime_old",
+   "selector": "listwise posterior",
+   "gain": 5.000000000000002,
+   "gain_ci": [
+    0.41635900140647086,
+    9.57490723562152
+   ],
+   "gain_hat": 5.489744556033493,
+   "gain_hat_registered": 5.489744556033493,
+   "D": -0.4897445560334912,
+   "D_ci": [
+    -6.379428976605384,
+    5.186599738826581
+   ],
+   "decisive": "+",
+   "wrong_ci": false,
+   "wrong_point": false,
+   "consistent": true
+  },
+  {
+   "judge": "qwen3-32b",
+   "pool": "aime_old",
+   "selector": "duel posterior",
+   "gain": 6.250000000000001,
+   "gain_ci": [
+    1.2077315301120448,
+    11.377717391304337
+   ],
+   "gain_hat": 9.811370640986256,
+   "gain_hat_registered": 9.811370640986256,
+   "D": -3.5613706409862553,
+   "D_ci": [
+    -10.121168556139638,
+    2.7868292692903456
+   ],
+   "decisive": "+",
+   "wrong_ci": false,
+   "wrong_point": false,
+   "consistent": true
+  },
+  {
+   "judge": "gemma-3-12b",
+   "pool": "math_train",
+   "selector": "one call",
+   "gain": -3.628472222222223,
+   "gain_ci": [
+    -7.155607550049378,
+    0.05102040816326386
+   ],
+   "gain_hat": -8.189113977247995,
+   "gain_hat_registered": -8.189113977247995,
+   "D": 4.560641755025772,
+   "D_ci": [
+    -0.28351484830483265,
+    9.592221439025836
+   ],
+   "decisive": "-",
+   "wrong_ci": false,
+   "wrong_point": 0.0,
+   "consistent": true
+  },
+  {
+   "judge": "gemma-3-12b",
+   "pool": "math_train",
+   "selector": "3-order vote",
+   "gain": -2.65625,
+   "gain_ci": [
+    -6.559917355371901,
+    1.2182526353865228
+   ],
+   "gain_hat": -4.17855374036664,
+   "gain_hat_registered": -4.17855374036664,
+   "D": 1.52230374036664,
+   "D_ci": [
+    -4.01101220586168,
+    7.177942304423205
+   ],
+   "decisive": "-",
+   "wrong_ci": false,
+   "wrong_point": 0.0,
+   "consistent": true
+  },
+  {
+   "judge": "gemma-3-12b",
+   "pool": "math_train",
+   "selector": "listwise posterior",
+   "gain": -0.15625,
+   "gain_ci": [
+    -3.0851063829787235,
+    2.983539094650206
+   ],
+   "gain_hat": -2.3954797835535238,
+   "gain_hat_registered": -2.3954797835535238,
+   "D": 2.2392297835535238,
+   "D_ci": [
+    -2.2812803933786725,
+    6.517636207605358
+   ],
+   "decisive": "",
+   "wrong_ci": false,
+   "wrong_point": false,
+   "consistent": true
+  },
+  {
+   "judge": "gemma-3-12b",
+   "pool": "math_train",
+   "selector": "duel posterior",
+   "gain": 0.6770833333333334,
+   "gain_ci": [
+    -2.4459424934968412,
+    3.632647679324892
+   ],
+   "gain_hat": -3.7564807124843154,
+   "gain_hat_registered": -3.7564807124843154,
+   "D": 4.433564045817649,
+   "D_ci": [
+    -0.6654570049105107,
+    9.940329554471544
+   ],
+   "decisive": "",
+   "wrong_ci": false,
+   "wrong_point": false,
+   "consistent": true
+  },
+  {
+   "judge": "gemma-3-12b",
+   "pool": "aime_old",
+   "selector": "one call",
+   "gain": -9.305555555555555,
+   "gain_ci": [
+    -13.649098675970658,
+    -5.347199935815152
+   ],
+   "gain_hat": -0.9640945445118648,
+   "gain_hat_registered": -0.9640945445118648,
+   "D": -8.341461011043691,
+   "D_ci": [
+    -13.48735225824668,
+    -3.4927813533563263
+   ],
+   "decisive": "",
+   "wrong_ci": false,
+   "wrong_point": false,
+   "consistent": false
+  },
+  {
+   "judge": "gemma-3-12b",
+   "pool": "aime_old",
+   "selector": "3-order vote",
+   "gain": -6.249999999999998,
+   "gain_ci": [
+    -11.562448190107764,
+    -1.2100524748693569
+   ],
+   "gain_hat": 2.524833896612648,
+   "gain_hat_registered": 2.524833896612648,
+   "D": -8.774833896612646,
+   "D_ci": [
+    -15.614813636152176,
+    -1.7354459523135402
+   ],
+   "decisive": "",
+   "wrong_ci": false,
+   "wrong_point": false,
+   "consistent": false
+  },
+  {
+   "judge": "gemma-3-12b",
+   "pool": "aime_old",
+   "selector": "listwise posterior",
+   "gain": -2.5,
+   "gain_ci": [
+    -5.950501082679328,
+    0.8734808636183172
+   ],
+   "gain_hat": 2.7156823680774287,
+   "gain_hat_registered": 2.7156823680774287,
+   "D": -5.215682368077429,
+   "D_ci": [
+    -10.636745545198966,
+    -0.1786288771090685
+   ],
+   "decisive": "",
+   "wrong_ci": false,
+   "wrong_point": false,
+   "consistent": false
+  },
+  {
+   "judge": "gemma-3-12b",
+   "pool": "aime_old",
+   "selector": "duel posterior",
+   "gain": -2.7083333333333335,
+   "gain_ci": [
+    -7.251300827992968,
+    1.8133289854826942
+   ],
+   "gain_hat": 2.28973519471542,
+   "gain_hat_registered": 2.28973519471542,
+   "D": -4.998068528048753,
+   "D_ci": [
+    -11.742193978739907,
+    1.4555295250327518
+   ],
+   "decisive": "",
+   "wrong_ci": false,
+   "wrong_point": false,
+   "consistent": true
+  },
+  {
+   "judge": "glm-4-9b",
+   "pool": "math_train",
+   "selector": "one call",
+   "gain": -11.128472222222223,
+   "gain_ci": [
+    -15.192144759138225,
+    -7.26984991527476
+   ],
+   "gain_hat": -14.92251008942059,
+   "gain_hat_registered": -14.92251008942059,
+   "D": 3.7940378671983677,
+   "D_ci": [
+    -1.148782491180283,
+    8.62918211560258
+   ],
+   "decisive": "-",
+   "wrong_ci": false,
+   "wrong_point": 0.0,
+   "consistent": true
+  },
+  {
+   "judge": "glm-4-9b",
+   "pool": "math_train",
+   "selector": "3-order vote",
+   "gain": -4.739583333333333,
+   "gain_ci": [
+    -9.118955744315176,
+    -0.6047286589660532
+   ],
+   "gain_hat": -7.631410502598763,
+   "gain_hat_registered": -7.631410502598763,
+   "D": 2.8918271692654303,
+   "D_ci": [
+    -2.7707931781463815,
+    8.720767269159216
+   ],
+   "decisive": "-",
+   "wrong_ci": false,
+   "wrong_point": 0.0,
+   "consistent": true
+  },
+  {
+   "judge": "glm-4-9b",
+   "pool": "math_train",
+   "selector": "listwise posterior",
+   "gain": 0.2604166666666667,
+   "gain_ci": [
+    -1.5433692990511172,
+    2.0313737273755637
+   ],
+   "gain_hat": -3.348107613551986,
+   "gain_hat_registered": -3.348107613551986,
+   "D": 3.6085242802186523,
+   "D_ci": [
+    0.20266785255541805,
+    6.856223566313863
+   ],
+   "decisive": "-",
+   "wrong_ci": false,
+   "wrong_point": 1.0,
+   "consistent": false
+  },
+  {
+   "judge": "glm-4-9b",
+   "pool": "math_train",
+   "selector": "duel posterior",
+   "gain": 0.052083333333333336,
+   "gain_ci": [
+    -2.8021216082532505,
+    2.7361263102098037
+   ],
+   "gain_hat": -1.8468771403013526,
+   "gain_hat_registered": -1.8468771403013526,
+   "D": 1.898960473634686,
+   "D_ci": [
+    -2.583947592647278,
+    6.562679507836825
+   ],
+   "decisive": "",
+   "wrong_ci": false,
+   "wrong_point": false,
+   "consistent": true
+  },
+  {
+   "judge": "glm-4-9b",
+   "pool": "aime_old",
+   "selector": "one call",
+   "gain": -9.722222222222227,
+   "gain_ci": [
+    -14.103973491832738,
+    -5.440162921518687
+   ],
+   "gain_hat": -7.475188506541719,
+   "gain_hat_registered": -7.475188506541719,
+   "D": -2.247033715680508,
+   "D_ci": [
+    -7.101249034913957,
+    2.5328724376626983
+   ],
+   "decisive": "-",
+   "wrong_ci": false,
+   "wrong_point": 0.0,
+   "consistent": true
+  },
+  {
+   "judge": "glm-4-9b",
+   "pool": "aime_old",
+   "selector": "3-order vote",
+   "gain": -7.916666666666665,
+   "gain_ci": [
+    -12.375899672436589,
+    -3.53362061226322
+   ],
+   "gain_hat": -2.65611798141178,
+   "gain_hat_registered": -2.65611798141178,
+   "D": -5.260548685254886,
+   "D_ci": [
+    -11.161429981788373,
+    0.5398331483989312
+   ],
+   "decisive": "",
+   "wrong_ci": false,
+   "wrong_point": false,
+   "consistent": true
+  },
+  {
+   "judge": "glm-4-9b",
+   "pool": "aime_old",
+   "selector": "listwise posterior",
+   "gain": -0.8333333333333326,
+   "gain_ci": [
+    -3.487175349221303,
+    1.9878501587584156
+   ],
+   "gain_hat": -0.3058078577463673,
+   "gain_hat_registered": -0.3058078577463673,
+   "D": -0.5275254755869653,
+   "D_ci": [
+    -4.908123076910074,
+    3.5870889000041206
+   ],
+   "decisive": "",
+   "wrong_ci": false,
+   "wrong_point": false,
+   "consistent": true
+  },
+  {
+   "judge": "glm-4-9b",
+   "pool": "aime_old",
+   "selector": "duel posterior",
+   "gain": -2.4999999999999987,
+   "gain_ci": [
+    -6.830631861369566,
+    1.8578332025801936
+   ],
+   "gain_hat": 3.0021242991013177,
+   "gain_hat_registered": 3.0021242991013177,
+   "D": -5.502124299101316,
+   "D_ci": [
+    -11.574986634170621,
+    0.3165431955747222
+   ],
+   "decisive": "",
+   "wrong_ci": false,
+   "wrong_point": false,
+   "consistent": true
+  },
+  {
+   "judge": "llama-3.1-8b",
+   "pool": "math_train",
+   "selector": "one call",
+   "gain": -9.045138888888891,
+   "gain_ci": [
+    -13.034383468834692,
+    -5.082892890618751
+   ],
+   "gain_hat": -13.93326020303659,
+   "gain_hat_registered": -13.93326020303659,
+   "D": 4.8881213141477,
+   "D_ci": [
+    -0.17899528360053243,
+    10.010642619149
+   ],
+   "decisive": "-",
+   "wrong_ci": false,
+   "wrong_point": 0.0,
+   "consistent": true
+  },
+  {
+   "judge": "llama-3.1-8b",
+   "pool": "math_train",
+   "selector": "3-order vote",
+   "gain": -2.2395833333333335,
+   "gain_ci": [
+    -7.044661288570187,
+    2.3761560409287665
+   ],
+   "gain_hat": -7.860033392701688,
+   "gain_hat_registered": -7.860033392701688,
+   "D": 5.620450059368354,
+   "D_ci": [
+    -0.584188614186864,
+    11.773782844057418
+   ],
+   "decisive": "-",
+   "wrong_ci": false,
+   "wrong_point": 0.0,
+   "consistent": true
+  },
+  {
+   "judge": "llama-3.1-8b",
+   "pool": "math_train",
+   "selector": "listwise posterior",
+   "gain": 2.34375,
+   "gain_ci": [
+    0.4148948938650938,
+    4.396352629863443
+   ],
+   "gain_hat": -1.2557903152763905,
+   "gain_hat_registered": -1.2557903152763905,
+   "D": 3.5995403152763905,
+   "D_ci": [
+    0.7938403878034227,
+    6.523867182712975
+   ],
+   "decisive": "",
+   "wrong_ci": false,
+   "wrong_point": false,
+   "consistent": false
+  },
+  {
+   "judge": "llama-3.1-8b",
+   "pool": "math_train",
+   "selector": "duel posterior",
+   "gain": 0.6770833333333334,
+   "gain_ci": [
+    -2.2680523590333714,
+    3.571986607142849
+   ],
+   "gain_hat": -1.5654951217131348,
+   "gain_hat_registered": -1.5654951217131348,
+   "D": 2.242578455046468,
+   "D_ci": [
+    -2.0704566378450933,
+    6.4891189573573795
+   ],
+   "decisive": "",
+   "wrong_ci": false,
+   "wrong_point": false,
+   "consistent": true
+  },
+  {
+   "judge": "llama-3.1-8b",
+   "pool": "aime_old",
+   "selector": "one call",
+   "gain": -8.888888888888891,
+   "gain_ci": [
+    -12.87115061590146,
+    -4.9786429402269405
+   ],
+   "gain_hat": -6.250153621629925,
+   "gain_hat_registered": -6.250153621629925,
+   "D": -2.6387352672589657,
+   "D_ci": [
+    -7.625498299883454,
+    2.1779993920210816
+   ],
+   "decisive": "-",
+   "wrong_ci": false,
+   "wrong_point": 0.0,
+   "consistent": true
+  },
+  {
+   "judge": "llama-3.1-8b",
+   "pool": "aime_old",
+   "selector": "3-order vote",
+   "gain": -3.3333333333333317,
+   "gain_ci": [
+    -8.178732448187278,
+    1.4832688149543123
+   ],
+   "gain_hat": -2.528772851217447,
+   "gain_hat_registered": -2.528772851217447,
+   "D": -0.8045604821158845,
+   "D_ci": [
+    -7.133691621993479,
+    5.327854973722195
+   ],
+   "decisive": "",
+   "wrong_ci": false,
+   "wrong_point": false,
+   "consistent": true
+  },
+  {
+   "judge": "llama-3.1-8b",
+   "pool": "aime_old",
+   "selector": "listwise posterior",
+   "gain": 4.583333333333335,
+   "gain_ci": [
+    1.3887465846994542,
+    8.149893004220264
+   ],
+   "gain_hat": 1.4888456294646302,
+   "gain_hat_registered": 1.4888456294646302,
+   "D": 3.0944877038687046,
+   "D_ci": [
+    -1.2390714627946715,
+    7.473856579094641
+   ],
+   "decisive": "",
+   "wrong_ci": false,
+   "wrong_point": false,
+   "consistent": true
+  },
+  {
+   "judge": "llama-3.1-8b",
+   "pool": "aime_old",
+   "selector": "duel posterior",
+   "gain": -1.6666666666666652,
+   "gain_ci": [
+    -6.844064280316242,
+    3.652231061747406
+   ],
+   "gain_hat": 2.8453918311698327,
+   "gain_hat_registered": 2.8453918311698327,
+   "D": -4.512058497836498,
+   "D_ci": [
+    -11.054380136588591,
+    1.674964221262376
+   ],
+   "decisive": "",
+   "wrong_ci": false,
+   "wrong_point": false,
+   "consistent": true
+  }
+ ],
+ "left_out": {
+  "qwen3-32b": [],
+  "gemma-3-12b": [],
+  "glm-4-9b": [],
+  "llama-3.1-8b": []
+ }
+}

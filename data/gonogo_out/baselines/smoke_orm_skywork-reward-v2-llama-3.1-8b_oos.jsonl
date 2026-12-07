@@ -1,0 +1,4 @@
+{"pool": "oos", "pid": "aimeold-1983-14", "k": 7, "correct": true, "key": "130", "scorer": "skywork-reward-v2-llama-3.1-8b", "reward": 10.6875, "x": 10.6875, "n_prompt": 3265}
+{"pool": "oos", "pid": "aimeold-1983-14", "k": 12, "correct": false, "key": "146.25", "scorer": "skywork-reward-v2-llama-3.1-8b", "reward": 1.0859375, "x": 1.0859375, "n_prompt": 1871}
+{"pool": "oos", "pid": "aimeold-1983-14", "k": 13, "correct": false, "key": "\\frac{1849}{36}", "scorer": "skywork-reward-v2-llama-3.1-8b", "reward": 0.51953125, "x": 0.51953125, "n_prompt": 2507}
+{"pool": "oos", "pid": "aimeold-1983-14", "k": 14, "correct": false, "key": "\\frac{455}{9}", "scorer": "skywork-reward-v2-llama-3.1-8b", "reward": 6.5625, "x": 6.5625, "n_prompt": 2788}
