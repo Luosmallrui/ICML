@@ -1,0 +1,5 @@
+# Store every file byte for byte: main.tex and the method_rewrite sources are CRLF and must stay so.
+* -text
+*.pdf binary
+*.png binary
+*.zip binary

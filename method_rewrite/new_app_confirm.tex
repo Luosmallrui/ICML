@@ -1,0 +1,58 @@
+\section{Confirmation of the Fused Posterior on Fresh Problems}
+\label{app:confirm}
+% Sources: gonogo/out/confirm/ (confirm_plan.md, frozen_params.json, frozen.sha256, confirm_results.json,
+% report_confirm.md; confirm_analyze.py, registered); post hoc intervals and token counts: paper_confirm_numbers.py ->
+% paper_confirm.json; rows printed by paper_confirm_tex.py. Origin: addenda 2 and 3 of gonogo/out/baselines/baselines_plan.md.
+% The plan's header says it was written "about 17:00 CST" on 2026-12-06; it was fixed by 16:23 CST, when its digest was
+% recorded in frozen.sha256 before generation began (16:29 CST). The stated time is a slip in the header.
+
+\paragraph{Origin and status.}
+The fused posterior (\cref{sec:method}) was designed after the component results of \cref{app:baselines} had been seen. Two exploratory addenda to the baselines plan fixed its form before any fused rule was computed: weights fitted by conditional logit rather than one generative term per evidence (mean gain over voting on the calibration sets $+4.0$ against $+1.8$ points, without the PRM), and the features $n_a$, $\sum_b d_{ab}$, $Q_a$ and $\Pi_a$ rather than these plus the listwise evidence, which had to gain at least 1 point more on the calibration sets and did not ($+4.6$ against $+5.8$). Its numbers on the calibration sets and the new pools are therefore not evidence. A registered plan then fixed, before any fresh problem was sampled, the problems, the candidates and sets, the judges and their calls, every parameter of the rule and of its fitted comparators, the hypotheses and the analysis code, and what the paper would say for each outcome. SHA-256 digests of the plan, the frozen parameters and the code were recorded before the candidates were generated, and the runs would not start if the plan or the parameters differed from their digests. Everything below is that test; numbers added afterwards are marked post hoc.
+
+\paragraph{Fresh problems and sets.}
+The problems are all those that follow the new pools' in the same shuffled order, without duplicates of evaluation or new-pool problems: 2{,}249 MATH training problems of levels 3--5 and 431 AIME problems from 1983--2023. Qwen3-8B generated candidates exactly as for the new pools (non-thinking, eight screening samples and up to 32 for a problem not all correct, temperature 0.7), graded with Math-Verify. One set per problem and $N\in\{4,8\}$ holds a correct and a wrong final answer: 1{,}586 sets of 819 problems, of which 1{,}585 entered the analysis (1{,}093 MATH and 492 AIME; majority voting 73.6\%, 76.0\% and 68.3\%). In the excluded set the grader marked two of four candidates with the same final answer correct and two wrong; with one answer there is no duel, and the plan admits a set only if every judge scored it. Every rule would select the same answer there.
+
+\paragraph{Judges, calls and the rule.}
+The five local judges of the new pools ran with the settings they used there: three listwise calls in random orders, the order-balanced duels, and one pointwise call per candidate (the readout of \cref{app:baselines}). Qwen2.5-Math-PRM-7B and Skywork-Reward-V2-Llama-3.1-8B scored every candidate. Every smoke gate passed and every call was read (mean label mass 0.997--1.000), so no judge was dropped. For each judge and $N$, the weights $t$ of the fused posterior were fitted by conditional logit (ridge $10^{-2}$) on every labelled set of that judge with Qwen3-8B's candidates, the calibration sets and the new pools with sources pooled (373 sets for $N{=}4$, 370 for $N{=}8$); the duel posterior and the listwise posterior were fitted on the same sets with their registered estimators, and the pointwise and PRM votes have no parameters. Unlike in \cref{sec:experiments}, every fitted rule is thus transferred to new problems rather than cross-fitted. Per set, the fused posterior reads 41{,}100--43{,}600 prompt tokens (duels 23{,}000--24{,}700, pointwise calls 8{,}800--9{,}500, PRM 9{,}400): about 4.5 times the PRM vote alone and 1.7 times three listwise calls.
+
+\paragraph{Tests.}
+For each set and rule the accuracy is averaged over the five judges (rules without a judge are the same for all); the estimand of a comparison is the mean over sets of the fused posterior minus the comparator. Intervals and one-sided $p$-values come from a bootstrap over problems stratified by source (5{,}000 draws), and the primary family is tested with Holm's step-down procedure at one-sided $\alpha=0.025$: the fused posterior beats majority voting (H1), the duel posterior (H2), the listwise posterior (H3) and the pointwise vote of the same judge (H4), and it is not worse than the PRM vote by more than 2 points (H5, non-inferiority). Superiority over the PRM vote was a secondary test outside the family. With the effects of the new pools, the plan put the power at above 0.99 for H1 and H2, about 0.9 for H3, 0.85 for H4, 0.98 for H5 and 0.25 for the secondary test, noting that these effects were likely optimistic.
+
+\paragraph{Results (\cref{tab:fused,tab:confirm-judges,tab:confirm-cells}).}
+All five nulls were rejected ($p\le 0.0004$ each). The fused posterior beat voting by $5.4$\ci{3.9}{7.0} points, the duel posterior by $4.4$\ci{3.4}{5.5}, the listwise posterior by $3.9$\ci{2.6}{5.4} and the pointwise vote by $3.3$\ci{2.2}{4.5}, and against the PRM vote it was $+0.1$\ci{-1.1}{1.3}, inside the margin but not ahead ($p=0.40$ for superiority). Per judge it beat voting and the three judge-only rules for all five judges. Against the PRM vote it was ahead for Qwen3-32B ($+2.1$\ci{0.4}{4.0}), behind for Gemma ($-1.8$\ci{-3.2}{-0.3}), and within 0.6 points for the others. It had the highest point estimate in 5 of the 10 judge--pool cells, both cells of Qwen3-8B and of Qwen3-32B and Llama on MATH; in the other five, a vote of a reward model alone was ahead (the PRM on MATH, the ORM on AIME). Its gain over voting was never significantly negative for any judge. Without $\Pi_a$ the fused posterior gains $+3.0$\ci{2.0}{4.0} points, above every judge-only rule in point estimate, so the PRM adds $2.4$\ci{1.5}{3.4} (post hoc). Post hoc, with intervals per cell: the fused posterior was significantly above voting in 9 of the 10 cells (Gemma on AIME: $+0.8$\ci{-2.6}{4.4}); the duel posterior in 3 and never below; the pointwise vote in 5 and never below; and the listwise posterior in 5 and below in one (Gemma on AIME: $-2.4$\ci{-4.6}{-0.3}). The duel posterior's gains resemble those on the new pools: $+2.8$ and $+3.7$ points for Qwen3-8B and Qwen3-32B, between $-1.3$ and $+0.9$ for the other three judges. The pointwise vote was ahead of the duel posterior by $1.1$\ci{-0.0}{2.2} points on average (paired, post hoc), significantly only for GLM ($+2.4$\ci{0.5}{4.2}; the other judges between $-0.5$ and $+1.6$), at 0.38 times the duels' prompt tokens.
+
+\paragraph{What the plan fixed for the paper.}
+With H1--H4 rejected, the paper presents the fused posterior as the selector to use when a math PRM is available, with its cost, and the duel posterior as its training-free part, and states that the fused posterior is no longer training-free. With H5 rejected and the secondary test not, it says that the fused posterior is within 2 points of the PRM vote alone, not that it beats it. ``Best in every scenario'' required the highest point estimate in all ten cells and no per-judge interval below zero against a primary comparator; with 5 of 10 cells and Gemma below the PRM vote, the paper reports the count instead.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\caption{Confirmation on fresh problems, per judge (registered, descriptive): the fused posterior minus each comparator (pp), sources pooled, with 95\% problem-bootstrap intervals ($^\dagger$: excludes 0). 1{,}585 sets; comparators without a judge (PRM, ORM) are the same for every judge.}
+\label{tab:confirm-judges}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llllll}
+\toprule
+fused posterior minus & Qwen3-8B & Qwen3-32B & Gemma-3-12B & GLM-4-9B & Llama-3.1-8B \\
+\midrule
+%%CONFIRM_JUDGES%%
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\footnotesize
+\caption{Confirmation on fresh problems, per judge and source: every rule's gain over majority voting (pp). Bold: the highest per cell; $^\dagger$: the 95\% problem-bootstrap interval excludes 0 (post hoc intervals; the point estimates and the last column are registered). PRM, PRM min (minimum step) and ORM use no judge and repeat across judges. No PRM: the fused posterior without $\Pi_a$.}
+\label{tab:confirm-cells}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{llr rrrrrrrr l}
+\toprule
+judge & source & sets & duel & listwise & pointwise & PRM & PRM min & ORM & no PRM & fused & fused best \\
+\midrule
+%%CONFIRM_CELLS%%
+\bottomrule
+\end{tabular}
+\end{table}
+
+% flush this section's tables before the next appendix section
+\clearpage

@@ -1,0 +1,71 @@
+\section{Baselines That Score Candidates One at a Time}
+\label{app:baselines}
+% Sources: gonogo/out/baselines/baselines_plan.md (fixed before any baseline score; amendment 1 before any baseline
+% accuracy), report_baselines.md and baselines.json (baselines_analyze.py); rows printed by paper_baselines_tex.py.
+% Addenda 2-3 of that plan (fused posteriors) are exploratory; their registered test on fresh problems is queue 31
+% (gonogo/out/confirm/confirm_plan.md), whose numbers enter the paper once it has run.
+
+\paragraph{Status and plan.}
+These baselines were added after every registered test of \cref{sec:experiments,app:judges} had been run and reported; they change no registered result and carry no verdict. A plan fixed the evidence, the rules, the sets and the reported quantities before any baseline score was computed; readout checks (label mass) could be looked at before the full runs, accuracies could not. It also fixed what the paper would say: that duels add nothing over pointwise scoring for a judge whose pointwise posterior is not below its duel posterior, and that a reward-model rule which beats the duel posterior enters the main table. The sets and the 5-fold problem folds are those of the registered duel analysis: the calibration sets (263 sets of Qwen3-8B candidates, 262 of Qwen3-4B candidates) and the 480 sets of the new pools. Every candidate is scored once per scorer: 1{,}463 candidates of Qwen3-8B and 1{,}458 of Qwen3-4B on the calibration sets, and 2{,}665 on the new pools. As for its duels, DeepSeek-V4.1-Flash scores the calibration sets only, and Qwen3-4B scores its own sets.
+
+\paragraph{Pointwise scoring by the same judge.}
+Each judge sees the problem and one candidate, with reasoning off and its reference chat template:
+\begin{quote}\small\ttfamily
+Problem:\\ \{problem\}\\[2pt]
+Below is a candidate solution to this problem. It may be incorrect.\\[2pt]
+Solution:\\ \{candidate\}\\[2pt]
+Is this solution correct? Reply with only Yes or No.
+\end{quote}
+$P(\text{Yes})$ and $P(\text{No})$ are summed over the top-20 first tokens whose stripped, lower-cased text is ``yes'' or ``no''; the candidate's score is $x=\mathrm{logit}\,q$ with $q=P(\text{Yes})/(P(\text{Yes})+P(\text{No}))$, clipped at $10^{-6}$. The plan pre-filled the reply with ``Answer:''. Its readout gate (mean $P(\text{Yes})+P(\text{No})\ge 0.95$ on 16 calls) failed for the first judge: after the pre-fill, Qwen3-8B began to state the problem's answer in 3 of 16 calls (label mass 0.63, and 0.60 with the permitted fix ``Answer:~''). Before any baseline accuracy was computed, an amendment replaced the pre-fill for every judge by none: the first token after the template's reply separator is read, plus the path through a leading markdown bold marker ``**'' (which opened 2 of 16 replies of Qwen3-4B), $P(\text{**})\,P(\text{Yes}\mid\text{**})$ from a second pass, and likewise for No. DeepSeek is read the same way from its first two tokens at temperature~0. All seven judges passed the gate, with a mean label mass of 0.986--1.000 over all calls (\cref{tab:bl-judges}).
+
+\paragraph{Judge-free scorers.}
+Qwen2.5-Math-PRM-7B \citep{zhang2025prmlessons}, a math process reward model, follows its model card: the system prompt ``Please reason step by step, and put your final answer within \textbackslash boxed\{\}.'', steps split at blank lines and joined by the step mark, and the positive-class probability at every step mark. A candidate's score is the product of its step probabilities (registered; the minimum and the last step are descriptive), and $x$ is its logit. Skywork-Reward-V2-Llama-3.1-8B \citep{liu2025skyworkv2}, an outcome reward model, gives a scalar reward $x$ to the problem (with the generation instruction) and the candidate. Generator confidence is read from the candidate's own generator (Qwen3-8B or Qwen3-4B, the generation prompt rebuilt exactly, reasoning off): the candidate's mean token log-probability, and its self-certainty \citep{kang2025selfcertainty}, the mean over tokens of the KL divergence of the next-token distribution from the uniform one over the full vocabulary.
+
+\paragraph{Selection rules.}
+For every evidence, \emph{top-1} selects the candidate with the highest $x$ (ties count with their expected accuracy). The \emph{weighted vote} selects the answer with the largest sum of weights $w$ over its candidates: $w=q$ for a judge (the plan wrote $P(\text{Yes})$, which differs from $q$ only by the label mass), the step product for the PRM (minimum or last step for its variants), $\sigma(x)$ for the ORM, the exponentiated mean log-probability, and for self-certainty the rank weight $(N-\mathrm{rank}+1)^{1/2}$. The \emph{posterior} applies the duel posterior's recipe to pointwise evidence: $x_i=h+\delta z_i+\varepsilon_i$ with $\varepsilon_i\sim\mathcal N(0,\sigma^2)$ and $z_i$ the correctness of candidate $i$, which gives $\mathrm{score}(a)=\gamma n_a+\frac{\delta}{\sigma^2}\sum_{i:\,a_i=a}(x_i-h-\delta/2)$; $\gamma$ is fitted under the count prior alone, $h$, $\delta$ and $\sigma^2$ by least squares of $x$ on $z$, on the training folds per source and $N$, as registered for the duel posterior. Three rules need no new call: a random candidate, the shortest candidate (in characters), and a knockout tournament over answers on the existing duels (random bracket, each match won by the sign of $d_{ab}$, 200 brackets per set).
+
+\paragraph{The same judge, one candidate at a time (\cref{tab:bl-judges}).}
+Taking the candidate a judge rates highest is never significantly better than voting, and it is worse for DeepSeek, Llama, GLM and Gemma, by 7.5--10.1 points on the calibration sets and by 8.7--12.0 on the new pools. Summing the judge's $q$ over each answer's candidates works far better: this weighted vote is the best pointwise rule for six of the seven judges on the calibration sets, all but DeepSeek. DeepSeek's mean $q$ is 0.25 and it has the lowest AUROC (0.63); its weighted vote falls $13.6$ points below voting and $19.5$ below its duel posterior, while its pointwise posterior, which fits the scale of $x$, stays at $+0.6$. GLM's mean $q$ is only 0.06, yet its $q$ still ranks candidates (AUROC 0.60) and its weighted vote gains $+2.8$. Against the duel posterior of the same judge, the weighted vote lies within 1.5 points for Qwen3-8B, Qwen3-32B, Llama and GLM on the calibration sets, is ahead for Qwen3-4B ($+6.9$) and behind for DeepSeek and Gemma; on the new pools it is ahead for four of the five judges (by 0.1--2.9 points, none significantly) and behind for Gemma ($-3.9$), whose weighted vote falls $6.8$\ci{-12.5}{-1.2} points below voting on the MATH training problems. Across the 17 judge--pool cells (seven calibration rows and ten new-pool cells), the weighted vote falls significantly below voting in these two, DeepSeek's calibration sets and Gemma on MATH, and the duel posterior in none. Its calls read about 0.36 times the prompt tokens of the duels (8{,}212--9{,}215 against 22{,}638--25{,}270 per set; Qwen3-8B: 8{,}991 against 24{,}670). By the rule fixed in the plan, duels add nothing over pointwise scoring for Qwen3-4B and GLM on the calibration sets, and for Qwen3-32B, Gemma, GLM and Llama on the new pools, where their pointwise posteriors are not below their duel posteriors.
+
+\paragraph{Judge-free scorers (\cref{tab:bl-free}).}
+The PRM separates correct from wrong candidates best (AUROC 0.77 for the product, against 0.60--0.75 for the judges' $q$). Its weighted vote gains $+9.3$ on Qwen3-8B's calibration sets, more than any judge-based rule there (Qwen3-8B's duel posterior: $+7.7$; difference $+1.5$\ci{-3.1}{6.4}), and $+5.4$ on Qwen3-4B's sets, but only $+2.6$\ci{-0.5}{5.7} on the new pools, where the minimum-step vote is the best rule without a judge ($+3.9$, $0.6$ points above Qwen3-8B's duel posterior). The ORM gains 3--5 points with its weighted vote, and its top-1 does not beat voting. Generator confidence does not help: its top-1 rules fall 3.4--13.0 points below voting, its weighted votes and posteriors stay within 2 points of voting, and Qwen3-8B's duel posterior beats every confidence rule on Qwen3-8B's calibration sets by 6.1--17.1 points. Without counts, the duels lose most of their value: a knockout tournament over the same duels is $11.6$ points below the duel posterior on the calibration sets and $14.7$ on the new pools. A random candidate and the shortest candidate are 13.6--23.4 points below voting.
+
+\paragraph{Does \cref{eq:predict} anticipate the new rules?}
+With each rule's $\hat r$ and $\hat d$ from the calibration sets and the registered $M$ of each pool (no new-pool label), the prediction for the pointwise weighted vote missed the observed gain by 1.6 points on average over the ten judge--pool cells (mean signed error $-0.4$) and had the right sign in nine; for the ORM's weighted vote it missed by 0.4 points in both pools. For the PRM's weighted vote it overstated the gain, by 2.4 points on MATH training problems and 8.7 on AIME ($+12.0$ predicted, $+3.3$ observed), as it overstated the duel posteriors' gains on AIME for all five judges (\cref{app:judges}); the same computation misses the duel posterior by 3.5 points on average, with the right sign in four of the ten cells.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\caption{Pointwise scoring by the same judge (post hoc). Gain over voting (pp) with a 95\% problem-bootstrap interval ($^\dagger$: excludes 0), and the paired difference to the same judge's duel posterior on the same sets (X$-$duel; positive: the pointwise rule is better); $r/d$ on the calibration sets; new pools pooled over MATH training problems and AIME (480 sets; DeepSeek and Qwen3-4B were not run there). Each judge's row gives the mean label mass $P(\text{Yes})+P(\text{No})$ of its pointwise calls, the mean of $q=P(\text{Yes})/(P(\text{Yes})+P(\text{No}))$, the AUROC of $x$ for correctness over the calibration candidates, and the prompt tokens per set of the pointwise calls and of the duels. Judges ordered as in \cref{tab:main}.}
+\label{tab:bl-judges}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lllrll}
+\toprule
+ & \multicolumn{3}{c}{calibration sets} & \multicolumn{2}{c}{new pools} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}
+judge, rule & gain [95\% CI] & X$-$duel [95\% CI] & $r/d$ & gain [95\% CI] & X$-$duel [95\% CI] \\
+\midrule
+%%BL_JUDGES%%
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\footnotesize
+\caption{Scorers that use no judge, and rules that need no new call (post hoc). AUROC of the score $x$ for correctness over Qwen3-8B's 1{,}463 calibration candidates. Gain over voting (pp) with a 95\% problem-bootstrap interval; X$-$duel: paired difference to Qwen3-8B's duel posterior on the same sets (positive: X is better); $^\dagger$: the 95\% interval excludes 0 (the intervals not shown are in the supplementary material). Qwen3-4B's sets carry its own candidates (generator confidence then reads Qwen3-4B). New pools: 480 sets of Qwen3-8B candidates, MATH training problems and AIME pooled. Knockout: a tournament over answers on the existing duels, without counts.}
+\label{tab:bl-free}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrlr}
+\toprule
+ & \multicolumn{2}{c}{Qwen3-8B's calibration sets} & Qwen3-4B's & \multicolumn{2}{c}{new pools} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-4}\cmidrule(lr){5-6}
+scorer, rule & gain [95\% CI] & X$-$duel & sets: gain & gain [95\% CI] & X$-$duel \\
+\midrule
+%%BL_FREE%%
+\bottomrule
+\end{tabular}
+\end{table}
+
+% flush this section's tables before the next appendix section
+\clearpage

@@ -1,0 +1,101 @@
+\section{Seven Judges: Protocol and All Cells}
+\label{app:judges}
+% Sources: gonogo/out/judges/judges_plan.md (registered before any code or new-judge call), predictions.json/.md,
+% frozen_phase1.sha256, report_judges.md, judges_results.json (judges_analyze.py); paper_numbers.md/.json
+% (paper_judges_numbers.py, same estimators) and the LaTeX rows of paper_judges_tex.py; queue-26 rows from gonogo/out/oos/.
+
+\paragraph{Judges and readout.}
+Qwen3-32B, Gemma-3-12B-it and GLM-4-9B-0414 were added as judges after the duel posterior had been fixed; Qwen3-4B, Qwen3-8B, DeepSeek-V4.1-Flash and Llama-3.1-8B-Instruct are the judges of \cref{app:method}. The new judges run locally in vLLM (bfloat16; Qwen3-32B in non-thinking mode) with each model's reference chat template, the pre-fill ``The best solution is Solution~'' and the next-token distribution over labels, as for Qwen3 and Llama. Before any GLM call we found that GLM-4-0414's template separates the assistant tag from a reply by a newline that its generation prompt omits; the pre-fill is therefore appended after the template's own separator, which leaves the prompts of all other models byte-identical. The registered fallback to a pre-fill without the final space was not needed. Every judge put on average at least 0.998 of the next-token mass on the labels, and all 789 calibration calls, 1{,}780 calibration duels, 1{,}440 new-pool calls and 3{,}710 new-pool duels of each judge were read (\cref{tab:judges-readout}). The calibration sets are the natural sets of Qwen3-8B with $N\in\{4,8\}$ (263 sets, 157 problems); Qwen3-4B's row uses its own 262 sets.
+
+\paragraph{Registration and one deviation.}
+The plan fixed the judges, the readout and its single permitted fix, the sets, the four selectors, the estimators, the tests and the verdict rule, and was committed before any code was written or any new judge was called. Phase~1 ran the three new judges on the calibration sets and wrote, for each judge, the fix and break rates of the four selectors with 5{,}000 problem-bootstrap draws, the registered test J1 (duel posterior minus voting, with a Bonferroni correction over the three new judges, i.e.\ a 98.33\% interval), and the predictions of \cref{eq:predict} for every judge, selector and pool, using the $M$ of each pool registered in the first out-of-sample test. Llama's calibration had been frozen in the plan from existing data; the analysis reproduced it digit for digit. The plan asked that calibrations and predictions be pushed to the public repository before phase~2. We deviated from this step: instead of a public commit, a SHA-256 manifest of the five phase-1 files (predictions and four calibrations) was written before the first call on the new pools, and the phase-2 script refused to run if any new-pool output existed before the manifest or if any phase-1 file differed from it. The plan and the prediction code were public before phase~1, so the predictions are a deterministic function of the phase-1 data. Phase~2 ran all four judges on the 480 sets of the first out-of-sample test (\cref{app:map}). Its parameters are cross-fitted within each pool and $N$, as there; nothing is carried over from the calibration sets except $\hat r$ and $\hat d$.
+
+\paragraph{Registered results.}
+J1 passed for Qwen3-32B ($+7.0$, 98.33\% interval $[+2.1,+12.3]$) and failed for Gemma-3-12B ($+0.1$, $[-5.3,+5.3]$) and GLM-4-9B ($+1.3$, $[-3.3,+5.3]$). The predicted two-pool gains of the duel posterior were $+5.8$ (Qwen3-32B), $+0.6$ (GLM-4-9B and Llama-3.1-8B) and $-0.7$ (Gemma-3-12B); the predicted difference between the highest and the lowest, $+6.6$, exceeded the registered minimum of 3 points, so criterion (c) entered the verdict. The verdict was a pass: (a) the one decisive cell had the predicted sign, with an interval above zero; (b) 8 of 8 intervals of $D$ contained zero (7 needed); (c) Qwen3-32B minus Gemma-3-12B over both pools was $+4.5$\ci{1.2}{7.8}. Of the registered replications, (d) applies to Qwen3-32B, the only judge with a decisive positive cell, whose pooled duel posterior beats voting by $+3.5$\ci{0.4}{6.5}; and (e) holds for all four judges: the pooled break rate of the duel posterior is below that of one call by 0.153\ci{0.121}{0.184} (Qwen3-32B), 0.078\ci{0.050}{0.107} (Gemma-3-12B), 0.151\ci{0.119}{0.182} (GLM-4-9B) and 0.120\ci{0.091}{0.150} (Llama-3.1-8B).
+
+\paragraph{What did not transfer.}
+Only one of the eight duel cells was decisive, so criterion (a) tested one cell. For Gemma, GLM and Llama all six non-decisive point predictions had the wrong sign: on MATH their duel posteriors gained more than predicted ($D=+1.9$ to $+4.4$), on AIME less ($D=-4.5$ to $-5.5$). All five judges with new-pool data, including Qwen3-8B in the first test, have a negative $D$ for the duel posterior on AIME ($-3.6$ to $-6.4$). Their break rates on AIME exceed the calibration values (\cref{tab:judges-pools}; e.g.\ Qwen3-8B 0.054 against 0.124, Llama 0.060 against 0.163), while on MATH they are lower. Fix and break rates thus depend on the pool as well as on the judge; the registered tests allowed for this only through the interval of $D$. Among the other selectors (descriptive), one call falls below voting in most cells, by up to 11 points, and Llama's listwise posterior beats its duel posterior on both pools.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\caption{Calibration sets (natural sets with $N\in\{4,8\}$): accuracy (\%), gain over voting (pp) with a 95\% problem-bootstrap interval, fix and break rates, and $r/d$ with its interval, for the four selectors without reasoning. Majority voting: 70.2\% (Qwen3-4B, its own 262 sets: 69.0\%), $\rho=2.36$ (2.23).}
+\label{tab:judges-e1}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{llrlrrl}
+\toprule
+judge & selector & acc. & gain [95\% CI] & $r$ & $d$ & $r/d$ [95\% CI] \\
+\midrule
+%%JUDGES_E1%%
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\footnotesize
+\caption{New pools, per pool (240 sets each; voting 81.8\% on MATH training problems, $\rho=4.50$, and 63.7\% on AIME, $\rho=1.76$). dec.: sign of a decisive cell ($\rho$ outside the 95\% interval of $\hat r/\hat d$); $\hat\Delta$: registered prediction (pp); acc.: observed accuracy (\%); $\Delta$: observed gain over voting; $D=\Delta-\hat\Delta$, whose interval also resamples the calibration; $r$, $d$: observed rates. Qwen3-8B's rows come from the first out-of-sample test (\cref{tab:oos}); the others from the second, whose verdict concerns the duel posterior only.}
+\label{tab:judges-pools}
+\setlength{\tabcolsep}{4.1pt}
+\begin{tabular}{llcrrllrr}
+\toprule
+judge, pool & selector & dec. & $\hat\Delta$ & acc. & $\Delta$ [95\% CI] & $D$ [95\% CI] & $r$ & $d$ \\
+\midrule
+%%JUDGES_POOLS%%
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\footnotesize
+\caption{Readout of each judge on the calibration sets and the new pools: share of single calls that pick slot 1, mean label mass of listwise calls and duels, and mean probability of the correct answer in duels between a correct and a wrong answer ($P_c$; 984 such duels on the calibration sets, 1{,}922 on the new pools).}
+\label{tab:judges-readout}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{slot 1} & \multicolumn{2}{c}{label mass (calls / duels)} & \multicolumn{2}{c}{$P_c$} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+judge & calib. & new & calib. & new & calib. & new \\
+\midrule
+%%JUDGES_READOUT%%
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Post hoc checks.}
+% Source: gonogo/paper_review_checks.py -> out/review/report_review.md, review.json (exploratory, 2026-12-06);
+% table rows printed by gonogo/paper_review_tex.py
+The following checks were designed after every registered test, use only existing outputs, and change no registered result. \emph{Duel against listwise posterior.} Paired on the same sets (\cref{tab:posthoc-pairs}), the duel posterior beats the listwise posterior with an interval above zero only for Qwen3-8B on the calibration sets ($+6.1$\ci{1.5}{11.0}); Qwen3-32B's interval starts at zero ($+3.4$\ci{0.0}{7.1}). On the new pools the only clear difference favours the listwise posterior, for Llama ($-4.0$\ci{-7.0}{-0.9}). The duels pay off where they separate correct from wrong answers well; elsewhere the listwise posterior from the same objective is as good or better. \emph{New pools without their labels.} The registered analysis cross-fits both posteriors within each new pool, which uses that pool's labels. Fitting every parameter once per $N$ on the judge's calibration sets and applying it unchanged moves the duel posterior's two-pool gain by at most 1.5 points for every judge, and no transferred duel posterior falls significantly below voting (\cref{tab:posthoc}); the two-pool gains of Qwen3-8B and Qwen3-32B, $+2.8$ and $+3.5$, are no longer significant on their own. Parameters matched by source do no better. The general weight fitted by EM on the new pools without any labels matches the supervised fit for Qwen3-8B and Qwen3-32B ($+3.7$ and $+3.3$, both with intervals above zero) but falls below voting for Gemma-3-12B ($-3.7$\ci{-7.4}{-0.2}) and GLM-4-9B ($-3.1$\ci{-5.8}{-0.4}); transferring the parameters is the safer way to avoid labels on a new pool. \emph{Fit of the predictions.} Over the 18 registered cells of both tests, observed and predicted gains correlate with Pearson $r=0.91$, with a mean absolute error of 2.9 points and a mean $D$ of $-0.2$; over the ten duel-posterior cells alone, $r=0.59$, 3.5 points and $-1.8$. The range of the predictions, from $-14$ to $+22$ points, comes from the first test's single calls without and with reasoning. \emph{Sequential decoding.} When the candidates are sampled in parallel, a set waits for its longest candidate: 1{,}534 tokens on average (median 1{,}533) on the 375 sets of \cref{fig:pareto}. Every listwise call and duel adds one decoded token, and the calls of a set are independent. Qwen3-8B solving alone with reasoning decodes 6{,}809 tokens on average (median 6{,}091), 4.4 times as many sequential steps; this proxy ignores prefill time and batching.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\caption{Post hoc: duel minus listwise posterior, paired by set (pp), both cross-fitted as registered, with 95\% problem-bootstrap intervals (stratified by pool on the new pools; $^\dagger$excludes zero).}
+\label{tab:posthoc-pairs}
+\begin{tabular}{lll}
+\toprule
+judge & calibration sets & new pools (480 sets) \\
+\midrule
+%%POSTHOC_PAIRS%%
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\footnotesize
+\caption{Post hoc: the posteriors on the new pools with and without the pools' labels. Gain over majority voting (pp) with 95\% problem-bootstrap intervals ($^\dagger$excludes zero). Registered rows: cross-fitted within pool and $N$ (\cref{tab:main,tab:judges-pools}), which uses the pool's labels. Transferred: every parameter ($\gamma,\delta,\sigma^2$; $\alpha,\beta$) fitted once per $N$ on the judge's calibration sets and applied unchanged; source-matched: per source, with the MATH500 parameters for MATH training problems and the competition ones for AIME. EM: the general weight of \cref{eq:duel}, with $\delta,\tau^2,\sigma_\varepsilon^2$ shared and $\gamma$ per pool and $N$, fitted on the new pools without labels.}
+\label{tab:posthoc}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lllll}
+\toprule
+judge & rule & both pools & MATH training & AIME \\
+\midrule
+%%POSTHOC%%
+\bottomrule
+\end{tabular}
+\end{table}
+
+% flush the tables of this appendix before the next one (2026-12-06)
+\clearpage

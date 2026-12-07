@@ -1,0 +1,307 @@
+\icmltitlerunning{Order-Balanced Duels for Best-of-N Selection}
+
+\begin{document}
+
+\twocolumn[
+  % Method paper (2026-12-06). The diagnostic title "First Come, First Chosen: Primacy in LLM Selection Among
+  % Sampled Solutions" and its body sections moved to the appendix (app:setup, app:diagnosis).
+  \icmltitle{Order-Balanced Duels for Best-of-$N$ Selection:\\
+    Cancelling Primacy and Predicting When Selection Beats Voting}
+
+  \icmlsetsymbol{equal}{*}
+  \begin{icmlauthorlist}
+    \icmlauthor{Anonymous Author(s)}{anon}
+  \end{icmlauthorlist}
+  \icmlaffiliation{anon}{Anonymous Institution}
+  \icmlcorrespondingauthor{Anonymous Author}{anon@example.com}
+  \icmlkeywords{LLM selection, best-of-N, position bias, pairwise comparison, test-time scaling, LLM-as-a-judge}
+  \vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+Asking a language model to pick the best of $N$ sampled solutions generalizes majority voting, but without reasoning such a listwise selector is dominated by position, mostly by the first slot. Across seven open and hosted judges choosing among Qwen3 solutions to math problems, a single call falls below majority voting for six, and for Qwen3 the standard corrections make it worse.
+We derive a selector that cancels position by design. Each pair of distinct final answers is shown in both orders; half the difference of the two log-odds removes the first-slot advantage, and its per-answer sum enters a closed-form posterior with the answer counts, at one decoded token per call.
+An accounting identity tells when any selector beats voting: exactly when its fixes per break exceed $\rho$, the ratio of contested sets that voting gets right to those it gets wrong, which depends only on the candidates. The duel posterior gains 6--8 points over voting for three of seven judges on the calibration sets and less on new problems (2.8--3.7 for Qwen3-8B and Qwen3-32B, $+1.0$ averaged over five judges), and it is never significantly worse than voting. In two pre-registered tests, fix and break rates frozen beforehand predicted the sign of the gain wherever the calibration settled it, which was rare, but overstated its size on the harder pool.
+Post hoc, scoring each candidate alone with the same judge did about as well for most judges at a third of the input but fell significantly below voting for two. In a pre-registered confirmation on 1{,}585 sets of fresh problems, a posterior that fuses these scores and those of a trained math process reward model (PRM) with the duels beat voting by 5.4 points and each judge-only selector we tested by 3.3--4.4, but only matched the PRM's own vote. When the same model may reason, solving alone is better and cheaper, so the method targets selectors that do not reason.
+% Abstract shortened on 2026-12-07 (reviewer pass 2); the previous version is in the
+% scratchpad backup new_front.before_review2.tex.
+\end{abstract}
+
+% ============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+\begin{figure*}[t]
+  \centering
+  % Source: paper/figures/framework.py; duel matrix from gonogo/out/e6_duels/e6_qwen3-8b.jsonl (math500-N8-math500-100-s0)
+  \includegraphics[width=\textwidth]{figures/framework.pdf}
+  \vskip -0.08in
+  \caption{\textbf{The method at a glance.} (1) Without reasoning, Qwen3-8B picks slot 1 in 58\% of $N{=}8$ calls, and the usual fixes make it worse (\cref{sec:diagnosis}). (2) The listwise posterior (\cref{eq:listwise}) treats the selector as a slot-dependent channel and subtracts the mass that position alone predicts. (3) Duels read in both orders cancel the first-slot advantage, and an answer-level effect sets the weight of their Borda sum (\cref{eq:duel}); in this real set (MATH500 problem 100) voting picks the wrong 15, the duels the correct 145. (4) The parameters can be fitted without correctness labels, and (5) duels between candidates need no answer keys (both post hoc; \cref{app:method}). (6) Who gains: the duel posterior beats voting where its fixes per break exceed $\rho$ (\cref{sec:criterion,sec:experiments}).}
+  \label{fig:framework}
+\end{figure*}
+
+Sampling many solutions and keeping the best one is one of the simplest ways to buy accuracy with inference compute \citep{wang2023selfconsistency,brown2024monkeys,snell2025scaling}.
+Majority voting needs an extractable final answer; a more general recipe hands all candidates to a language model and asks it to choose \citep{chen2023usc,zhang2025genrm}.
+Without reasoning, such a selector reads $N$ long, often near-duplicate solutions and returns an index after one forward pass, at a small fraction of the cost of generating them. Whether that index reflects the candidates' content or the order in which they happen to be listed decides whether it can improve on voting.
+
+It mostly reflects the order. When Qwen3-8B selects among its own sampled solutions to math problems, it picks the first slot largely irrespective of whether that candidate is right: a wrong candidate there is chosen 12--46 times as often as one in the middle for $N\ge 8$ (\cref{sec:diagnosis}). Across seven open and hosted judges, one call without reasoning falls below majority voting for six. The remedies that work for option-ID bias in multiple-choice questions \citep{zheng2024pride} do not transfer: dividing out a slot prior lowers Qwen3's accuracy, voting over all cyclic shifts approaches a uniform draw, and what carries the bias differs between judges (the physical slot in open models, the printed label in hosted ones), so relabelling removes only part of it, and attention masks remove it only together with the comparison of content (\cref{app:diagnosis}).
+
+We therefore cancel position in the design of the queries rather than inside the model. For every pair of distinct final answers, the selector sees one representative of each in both orders. Under a Thurstone model with a first-slot advantage, half the difference of the two log-odds is free of that advantage, and its per-answer sum is the sufficient statistic of the duels. Combined with the answer counts, the decision objective gives a closed-form \emph{duel posterior} (\cref{fig:framework}, \cref{sec:method}). It needs no decoding beyond a one-token readout, no training, and a handful of parameters that can be fitted on a small labelled pool, or without labels. Like voting, it groups candidates by final answer; a variant that duels candidates instead needs no answer keys, but helped only one of three judges (\cref{app:method}).
+
+No selector helps every judge on every pool, so we also ask when one can. An accounting identity splits a selector's gain over voting into the contested sets it fixes and those it breaks: it beats voting exactly when its fixes per break, $r/d$, exceed $\rho$, the ratio of contested sets that the majority gets right to those it gets wrong (\cref{sec:criterion}). $\rho$ depends only on the candidates, so it can be measured on a new pool before any selector is run. Primacy hurts through breaks, and duels remove most of them. Our contributions are:
+\begin{itemize}
+\item \textbf{A diagnosis of listwise selection among sampled solutions} (\cref{sec:diagnosis,app:diagnosis}): primacy dominates, grows with $N$, resists standard corrections, and is carried by the slot or by the label depending on the judge.
+\item \textbf{The order-balanced duel posterior} (\cref{sec:method}), derived from the decision objective, with a listwise posterior from the same objective as its natural baseline and a fused posterior that adds scores of single candidates.
+\item \textbf{A criterion for when selection beats voting} (\cref{sec:criterion}): $r/d>\rho$, with $\rho$ measurable from labelled candidates alone and $r$ and $d$ usable as predictions on new pools.
+\item \textbf{An evaluation with six pre-registered experiments on the method}, with seven judges and four problem pools (\cref{sec:experiments}). With the rule registered before any duel was run, the duel posterior beats voting by 6--8 points for three judges on the calibration sets and by 2.8--3.7 for two on new problems, and is never significantly below voting. With rates frozen beforehand, the criterion had the right sign on 480 new sets wherever the calibration settled it, although such cells were few and gains shrank on the harder pool. At matched budgets it beats voting over more samples by 4.7 points when a decoded token costs four prefill tokens (post hoc); when the same model may reason, solving alone dominates, which bounds the method's scope. Post hoc baselines bound it further: a pointwise vote by the same judge is a close and cheaper rival except where the judge's yes/no readout fails, and a trained math PRM is stronger on the calibration sets. Fused with the duels, the two scores beat each judge-only selector we tested on 1{,}585 fresh sets and came within 2 points of the PRM vote alone, without beating it.
+\end{itemize}
+
+% ============================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Selection for test-time scaling.}
+Self-consistency \citep{wang2023selfconsistency} votes over extracted answers; Universal Self-Consistency \citep{chen2023usc}, generative verifiers \citep{zhang2025genrm} and GenSelect \citep{toshniwal2025genselect} let a model judge or pick candidates directly, the last with reasoning; repeated sampling raises coverage but makes selection the bottleneck \citep{brown2024monkeys,snell2025scaling}. Trained verifiers score each candidate alone, as outcome \citep{cobbe2021verifiers,liu2025skyworkv2} or process reward models \citep{lightman2024verify,zhang2025prmlessons}, and the generator's own confidence ranks candidates without training \citep{kang2025selfcertainty}; we compare with all three (\cref{app:baselines}). Pairwise selectors run knockout tournaments \citep{chen2025knockout}, rank by sorting with pairwise preferences \citep{liu2024pairs}, or, as in Pairwise Ranking Prompting \citep{qin2024prp}, query both orders of each pair and count consistent wins. Our rule also reads both orders, but it uses the size of the order-free log-odds, not only its sign, combines it with the answer counts through a biased-judge model \citep{dawid1979} that treats the duels as Thurstone--Mosteller comparisons \citep{thurstone1927,bradley1952}, and comes with a criterion for when it beats voting. Counting wins without the answer counts falls below voting in our data (\cref{tab:ablation} in \cref{app:method}).
+
+\paragraph{Order effects in LLM evaluation and choice.}
+Pairwise LLM judges favour a position \citep{zheng2023judging,wang2024fair}, with strength that depends on the judge and on the quality gap between answers \citep{shi2024judging}; averaging scores over both orders \citep{wang2024fair} and aggregating listwise rankings over shuffled orders \citep{tang2024permsc} reduce it, and our three-order vote is the selection analogue of the latter. In multiple-choice questions, \citet{zheng2024pride} trace much of the order sensitivity to a prior over option IDs and divide it out (PriDe); \citet{pezeshkpour2024order} and \citet{wang2023primacy} document order and primacy effects, and \citet{zhao2021calibrate} and \citet{lu2022fantastically} label and order sensitivity in few-shot prompting. For long sampled solutions, dividing out the prior hurts, and the carrier of the bias differs between judges (\cref{app:diagnosis}).
+
+\paragraph{Position in long contexts and order-invariant inference.}
+Models use the start and end of long inputs better than the middle \citep{liu2024lost}, which several works attribute to attention allocation \citep{hsieh2024found,peysakhovich2023sorting,xiao2024sinks,yi2026basin}; whether attention weights explain decisions is contested \citep{jain2019attention,wiegreffe2019attention}. PINE \citep{wang2025pine} and Set-Based Prompting \citep{mcilroyyoung2024order} make inputs order-invariant by changing attention masks and position ids. In our selectors these changes remove primacy only together with the comparison of content (\cref{sec:attention}), which is why we balance order in the queries instead.
+
+% ============================================================================
+\section{Listwise Selection Is Position-Bound}
+\label{sec:diagnosis}
+
+%%MOVE{fig:position}%%
+
+\paragraph{Setting.}
+A problem comes with $N$ sampled candidate solutions, each with a final answer. Majority voting returns the most frequent answer; a selector returns one candidate. Candidates are non-thinking samples of Qwen3-4B and Qwen3-8B \citep{qwen3} on MATH500 \citep{hendrycks2021math,lightman2024verify} and on AIME 2024/2025 and HMMT 2025 (\emph{comp}), graded with Math-Verify \citep{mathverify}. \emph{Natural sets} draw $N\in\{4,8,16,32\}$ candidates holding at least one correct and one wrong answer, each shown in three random orders (443 sets from 164 problems for Qwen3-8B, 442 from 166 for Qwen3-4B). The prompt lists the candidates as ``Solution $k$'' and asks for the index of the best one (\cref{app:prompts}); we pre-fill ``The best solution is Solution'' and read the distribution over indices from the next-token probabilities. Seven judges select: Qwen3-4B and Qwen3-8B among their own candidates, and DeepSeek-V4.1-Flash (API), Llama-3.1-8B-Instruct, Qwen3-32B, Gemma-3-12B-it and GLM-4-9B-0414 (local) among Qwen3-8B's. Intervals are 95\% percentile intervals of a bootstrap over problems; effects are in points (pp). The diagnostic designs are detailed in \cref{app:setup}.
+
+\paragraph{Primacy dominates and grows with $N$.}
+% Source: gonogo/results/report_e1_qwen3-{4b,8b}.md; full text in app:diagnosis
+On natural sets in random order, a slot holding a wrong candidate is chosen with probability 0.40--0.71 in slot 1 and 0.01--0.10 in the middle (Qwen3-8B), a ratio of 4, 12, 17 and 46 for $N=4,8,16,32$ (Qwen3-4B: 5, 10, 36 and 86; \cref{tab:slotprior}). The choice of slot 1 is largely content-blind: in a conditional-logit model of the choice, the weight on correctness is smallest in the first slot (0.74 against 2.40--2.68 in the middle at $N{=}8$; \cref{sec:primacy}). Moving the only correct candidate from the middle to the front raises accuracy by 47 points at $N{=}4$ and 27 at $N{=}8$ (\cref{fig:position}). Across judges, single calls pick slot 1 in 54--82\% of cases ($N\in\{4,8\}$), except Gemma-3-12B (25\%), which also over-selects slot 3 and, at $N{=}8$, slot 7 (\cref{tab:main}). Reasoning weakens primacy but does not remove it: a wrong solution listed first leaves Qwen3-8B less accurate than solving alone ($-9.2$\ci{-15.8}{-2.7} points).
+
+\paragraph{Standard corrections fail.}
+For $N\ge 8$, one direct call by Qwen3-8B reaches 58--66\% against 76--81\% for majority voting. Dividing the index distribution by a slot prior estimated on held-out problems, the fix for option-ID bias \citep{zheng2024pride}, lowers accuracy by a further 5.0--8.3 points, because the bias is not additive in the log-odds. Voting over all $N$ cyclic shifts lowers it by up to 14.7 points, since each rotation votes for whatever it lists first. Voting over three random orders helps (by up to 9.3 points) but stays below majority voting (\cref{tab:e1}).
+
+%%MOVE{tab:e4}%%
+
+\paragraph{The carrier differs, and masks remove the comparison.}
+Crossing the physical slot with the printed label for eleven judges (\cref{fig:e2}) shows that listing a candidate first raises its probability of being chosen by 14--78 points in Qwen3 and in open models of four other families, while hosted GPT and DeepSeek judges follow the printed ``Solution 1'' (label effects of up to $+47$ points, slot effects of $-5$ to $+22$). Inside the model, blocking attention between candidate blocks removes primacy in Qwen3-8B and Llama-3.1-8B, but the masked model no longer prefers a correct candidate over a wrong one (a margin of 11--12 points falls to at most 1.3); a PINE-style bidirectional mask turns primacy into recency (\cref{tab:e4}); and in a pre-registered test, order-free word labels removed only a third of a label-bound judge's primacy (\cref{app:carrier}). We therefore balance position in the queries.
+
+% ============================================================================
+\section{The Order-Balanced Duel Posterior}
+\label{sec:method}
+
+A set holds $K$ distinct final answers; answer $a$ is held by $n_a$ candidates, and $a^*$ is the correct one. We choose $\hat a=\arg\max_a P(a^*{=}a\mid n,\mathcal O)$, the Bayes decision for accuracy, with listwise calls or duels as observations $\mathcal O$ (\cref{fig:framework}), and then add scores of single candidates. If candidates are exchangeable and wrong answers rarely coincide, the log-likelihood of the counts is close to linear in $n_a$, which gives the prior $P(a^*{=}a\mid n)\propto e^{\gamma n_a}$ with a fitted $\gamma$; $\gamma\to\infty$ is majority voting.
+
+\paragraph{Listwise posterior.}
+% Source: gonogo/out/method_bayes_select/method_bayes_select.md and report_bayes_select_direct_qwen3-{4b,8b}.md (bayes_select.py)
+Call $m$ lists the candidates in some order and returns a distribution $p_m$ over slots; $S_m(a)$ are the slots that hold answer $a$. We model the selector as a channel $P(s\mid z)=\mathrm{softmax}_s(\alpha_s+\beta_s z_s)$, with $z_s=1$ if slot $s$ holds the correct answer; the slot-dependent $\beta_s$ captures that primacy is not additive. Scoring each call by its expected log-likelihood under $a^*{=}a$ gives
+\begin{equation}
+\begin{split}
+\mathrm{score}(a)&=\gamma n_a+\sum_m\Big[\sum_{s\in S_m(a)}p_{ms}\beta_s\\
+&\quad-\log\Big(1+\sum_{s\in S_m(a)}\pi_s(e^{\beta_s}-1)\Big)\Big],
+\end{split}
+\label{eq:listwise}
+\end{equation}
+with $\pi=\mathrm{softmax}(\alpha)$. To first order the bracket is $\sum_{s\in S_m(a)}\beta_s(p_{ms}-\pi_s)$: it subtracts the mass that position alone predicts, where calibration divides by the prior. The rule repairs voting over cyclic shifts ($+14.9$\ci{7.5}{22.2} points for Qwen3-8B) but adds little to a single call: once position is accounted for, one direct call by Qwen3-8B carries at most 0.10 nats of information through slot 1 and 0.02 through a middle slot ($N\ge 8$; \cref{app:method}).
+
+\paragraph{Order-balanced duels.}
+% Source: gonogo/out/e6_duels/report_e6_*.md (e6_analyze.py); registered in gonogo/out/method_bayes_select/run_designs_2026-11-27.md
+For each pair of distinct answers $(a,b)$, the selector sees one representative of each as an $N{=}2$ selection, in both orders; $p_{ab}$ is the probability that it picks the first. Let
+$\mathrm{logit}\,p_{ab}=h+s_a-s_b+e_{ab}$,
+where $h$, the first-slot advantage, may differ between pairs but not between the two orders of one pair, and $e_{ab}$ is order-specific noise. Then $d_{ab}=\tfrac12(\mathrm{logit}\,p_{ab}-\mathrm{logit}\,p_{ba})=s_a-s_b+\varepsilon_{ab}$, with $\varepsilon_{ab}=\tfrac12(e_{ab}-e_{ba})=-\varepsilon_{ba}$, does not depend on $h$, whatever its size. We model $s_a=\delta z_a+u_a$, with an answer-level effect $u_a\sim\mathcal N(0,\tau^2)$ shared by all duels of $a$ and independent noise $\varepsilon_{ab}\sim\mathcal N(0,\sigma_\varepsilon^2)$ on each pair. On the complete graph of the $K$ answers the decision objective gives
+\begin{equation}
+\mathrm{score}(a)=\gamma n_a+\frac{\delta}{\sigma_\varepsilon^2+K\tau^2}\sum_{b\neq a}d_{ab}.
+\label{eq:duel}
+\end{equation}
+The Borda sum of the $d_{ab}$ is the sufficient statistic of the duels; the answer effect only lowers its weight as $K$ grows (derivation in \cref{app:method}). Unlike calibration, the rule never estimates $h$: reading both orders cancels it. \Cref{alg:duel} summarizes the procedure. It uses the magnitude of each duel, not only its winner, and it weighs the duels against the counts instead of using them to break ties; both choices matter (\cref{tab:ablation} in \cref{app:method}).
+
+\begin{algorithm}[t]
+   \caption{Order-balanced duel posterior for one set (registered rule, $\tau^2{=}0$)}
+   \label{alg:duel}
+   % Source: gonogo/e6_run.py (duel prompts; representative = lowest candidate id per answer), e6_analyze.py (rule)
+\begin{algorithmic}[1]
+   \small
+   \REQUIRE candidates with final answers; a judge that returns $p$, its probability of choosing the first of two listed solutions; $\gamma,\delta,\sigma^2$ fitted on other problems
+   \STATE group the candidates by final answer into $a_1,\dots,a_K$ with counts $n_a$
+   \STATE \textbf{if} $K=1$ \textbf{then return} any candidate
+   \STATE pick one representative candidate $c_a$ per answer
+   \FOR{each pair of answers $a<b$}
+   \STATE $p_{ab}\gets\mathrm{judge}(c_a,c_b)$; $p_{ba}\gets\mathrm{judge}(c_b,c_a)$ \COMMENT{one token}
+   \STATE $d_{ab}\gets\tfrac12(\mathrm{logit}\,p_{ab}-\mathrm{logit}\,p_{ba})$; $d_{ba}\gets-d_{ab}$
+   \ENDFOR
+   \STATE $\mathrm{score}(a)\gets\gamma n_a+(\delta/\sigma^2)\sum_{b\neq a}d_{ab}$ for every $a$
+   \STATE \textbf{return} a candidate with answer $\arg\max_a\mathrm{score}(a)$
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Fitting and cost.}
+We fit $\delta$ by least squares of $d_{ab}$ on $z_a-z_b$, $\sigma^2$ as the residual variance, and $\gamma$ by maximizing the likelihood of the correct answers under the count prior $\mathrm{softmax}_a(\gamma n_a)$, per source and $N$, with 5-fold cross-fitting by problem, so that no set is scored with parameters fitted on its own problem. The rule we registered, and report throughout, sets $\tau^2{=}0$; the general weight, derived after the first runs, helps a judge whose duel errors are shared within an answer (\cref{app:method}). A set needs $K(K{-}1)$ two-candidate prompts, each read from one generated token. On MATH500, where most sets hold 2--5 answers, the duels read 0.27--0.72 times the input tokens of three listwise calls; on competition problems, with more distinct answers, 1.1--2.0 times (\cref{tab:duels}). Two post hoc variants need less, an EM fit without correctness labels and duels between candidates without answer keys; each helped some judges but not all (\cref{app:method,app:judges}).
+% Details moved to app:method / app:judges (2026-12-07, page limit): EM stays within 2 points of the supervised fit on
+% the natural sets, but not for two of five judges on the new pools; candidate duels beat the three-order vote by
+% +9.7 [1.9, 17.7] at 0.87 times its tokens for Qwen3-8B, but not for Qwen3-4B or Llama-3.1-8B.
+
+\paragraph{Fusing other evidence.}
+% Designed after the baselines (gonogo/out/baselines/baselines_plan.md, addenda 2-3); confirmed in queue 31 (app:confirm)
+\Cref{eq:duel} is linear in two statistics per answer, so scores of single candidates can enter beside them. Let $q_i=P(\text{Yes})/(P(\text{Yes})+P(\text{No}))$ be the judge's reply when asked whether candidate $i$ alone is correct, $Q_a$ the sum of $q_i$ over the candidates with answer $a$, and $\Pi_a$ the same sum of a process reward model's product of step probabilities. The \emph{fused posterior} selects $\arg\max_a t_1n_a+t_2\sum_{b\neq a}d_{ab}+t_3Q_a+t_4\Pi_a$, with $t$ fitted by conditional logit on labelled sets (ridge $10^{-2}$). It adds $N$ judge calls and $N$ reward-model passes per set and, unlike the duel posterior, needs a scorer trained for the domain.
+
+% ============================================================================
+\section{When Can a Selector Beat Voting?}
+\label{sec:criterion}
+
+\begin{figure}[t]
+  \centering
+  % Source: gonogo/paper_judges_numbers.py -> out/judges/paper_numbers.json (estimators of judges_analyze.py) -> make_figures.fig_judges_rd
+  \includegraphics[width=\columnwidth]{figures/judges_rd.pdf}
+  \vskip -0.05in
+  \caption{\textbf{Fixes per break of seven judges} on the calibration sets (natural sets with $N\in\{4,8\}$): one direct call ($\circ$) and the duel posterior ($\blacklozenge$, with a 95\% problem-bootstrap interval). A selector beats voting exactly when $r/d>\rho$; vertical lines mark $\rho$ of the calibration sets (dashed) and of the two new pools of \cref{sec:predict}. Right: duel posterior minus voting on the calibration sets (pp). Qwen3-4B judges its own candidates (262 sets, $\rho=2.2$), the others Qwen3-8B's (263 sets).}
+  \label{fig:rd}
+\end{figure}
+
+% Source: gonogo/out/selection_map/report_selection_map.md (selection_map.py); oos_analyze.py, judges_analyze.py
+For a candidate set, let $v$ be the expected accuracy of majority voting (ties split evenly) and $x$ that of a selector. Since $x-v=x(1-v)-(1-x)v$ for every set,
+\begin{equation}
+\mathbb E[x-v]=\underbrace{\mathbb E[x(1-v)]}_{\text{fixes }F}-\underbrace{\mathbb E[(1-x)\,v]}_{\text{breaks }B}.
+\label{eq:fixbreak}
+\end{equation}
+With independent tie-breaks, the two terms are the probabilities that the selector fixes a wrong vote and breaks a right one, and only \emph{contested} sets, which hold correct and wrong answers, contribute. Let $\mu_W$ and $\mu_C$ be the mass of contested sets on which the majority is wrong and correct. With the fix rate $r=F/\mu_W$ and the break rate $d=B/\mu_C$, a selector beats voting exactly when
+\begin{equation}
+r/d>\rho=\mu_C/\mu_W .
+\label{eq:breakeven}
+\end{equation}
+
+\paragraph{Using the criterion.}
+$\rho$ depends only on the candidates and their correctness, so it can be measured on a new pool from labelled samples before any selector is built; when every set is contested and voting is right on a share $M$ of them, $\rho=M/(1-M)$. $r$ and $d$ depend on the judge and the selector. If they transfer from a calibration pool, the gain on a new pool whose sets are all contested, as ours are by construction, is predicted as
+\begin{equation}
+\hat\Delta=(1-M)\,\hat r-M\,\hat d ,
+\label{eq:predict}
+\end{equation}
+and its sign is settled when $\rho$ lies outside the confidence interval of $\hat r/\hat d$ (a \emph{decisive} cell). On easy pools (large $\rho$) a selector must avoid breaks; on hard ones, fixes count more.
+
+\paragraph{Duels act on breaks.}
+\Cref{fig:rd} shows $r/d$ for all seven judges on the calibration sets (majority 70.2\%, $\rho=2.4$). A single call fixes 19--39\% of the sets that the majority gets wrong but breaks 14--24\% of those it gets right, so $r/d=0.8$--$2.7$, below $\rho$ for six judges. The duel posterior keeps the fix rate (changes of $-0.03$ to $+0.07$) and cuts the break rate by 0.06--0.19 for every judge. Whether that suffices depends on how well a judge's duels separate correct from wrong answers. Where the correct answer receives at least 0.65 of the probability in correct--wrong duels, $r=0.33$--$0.39$; for Llama, GLM and Gemma, whose duels are closer to chance (0.55--0.63), $r=0.18$--$0.24$ and $r/d$ stays near $\rho$. Qwen3-4B discriminates as well as Qwen3-8B, but its duel errors are shared within an answer, which leaves $d=0.11$.
+
+% ============================================================================
+\section{Experiments}
+\label{sec:experiments}
+
+\begin{table*}[t]
+\centering
+\footnotesize
+% Source: gonogo/out/judges/paper_numbers.md / .json (paper_judges_numbers.py; rows printed by paper_judges_tex.py)
+\caption{\textbf{Selectors without reasoning (one generated token per call) against majority voting} (accuracy difference in pp; $^\dagger$95\% problem-bootstrap interval excludes zero; best selector per judge and pool in bold). Calibration sets: natural sets with $N\in\{4,8\}$, 263 sets of Qwen3-8B's candidates (majority 70.2\%; Qwen3-4B: 262 sets of its own, 69.0\%). New pools: 480 sets of Qwen3-8B's candidates on MATH training and AIME problems, pooled (majority 72.8\%; per pool in \cref{tab:judges-pools}). Slot 1: share of single calls that pick slot 1. $P_c$: mean probability of the correct answer in duels between a correct and a wrong answer. $^\ast$Post hoc baselines (\cref{app:baselines}): the pointwise vote sums the judge's $P(\text{Yes})$ for each candidate shown alone; the math PRM is Qwen2.5-Math-PRM-7B, which uses no judge. Judges are ordered by the duel posterior's $r/d$ (\cref{fig:rd}); intervals in \cref{app:judges,app:baselines}.}
+\label{tab:main}
+\newcommand{\hd}[1]{\begin{tabular}[b]{@{}c@{}}#1\end{tabular}}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{lrr rrrrr rrrrr}
+\toprule
+ & & & \multicolumn{5}{c}{Calibration sets} & \multicolumn{5}{c}{New pools} \\
+\cmidrule(lr){4-8}\cmidrule(lr){9-13}
+judge & slot 1 & $P_c$ & \hd{one\\call} & \hd{3-order\\vote} & \hd{listwise\\posterior} & \hd{pointwise\\vote$^\ast$} & \hd{duel\\posterior} & \hd{one\\call} & \hd{3-order\\vote} & \hd{listwise\\posterior} & \hd{pointwise\\vote$^\ast$} & \hd{duel\\posterior} \\
+\midrule
+Qwen3-8B & 66\% & 0.66 & $-7.7^\dagger$ & $-5.2$ & $+1.6$ & $+6.4^\dagger$ & $\mathbf{+7.7}^\dagger$ & $-6.6^\dagger$ & $-4.0^\dagger$ & $+2.0$ & $\mathbf{+3.4}$ & $+3.3^\dagger$ \\
+Qwen3-32B & 54\% & 0.68 & $-3.3$ & $-0.6$ & $+3.5^\dagger$ & $+5.8^\dagger$ & $\mathbf{+7.0}^\dagger$ & $-5.6^\dagger$ & $-1.5$ & $+2.4$ & $\mathbf{+5.5}^\dagger$ & $+3.5^\dagger$ \\
+DeepSeek-V4.1-Flash & 67\% & 0.71 & $+1.4$ & $+3.9$ & $\mathbf{+6.2}^\dagger$ & $-13.6^\dagger$ & $+5.8^\dagger$ & --- & --- & --- & --- & --- \\
+Llama-3.1-8B & 66\% & 0.55 & $-9.0^\dagger$ & $-4.4^\dagger$ & $+0.5$ & $\mathbf{+1.6}$ & $+1.3$ & $-9.0^\dagger$ & $-2.8$ & $\mathbf{+3.5}^\dagger$ & $+2.4^\dagger$ & $-0.5$ \\
+GLM-4-9B & 82\% & 0.58 & $-10.1^\dagger$ & $-4.4^\dagger$ & $-1.4$ & $\mathbf{+2.8}^\dagger$ & $+1.3$ & $-10.4^\dagger$ & $-6.3^\dagger$ & $-0.3$ & $\mathbf{+1.4}$ & $-1.2$ \\
+Qwen3-4B & 67\% & 0.67 & $-3.2$ & $-0.7$ & $+0.1$ & $\mathbf{+9.4}^\dagger$ & $+2.5$ & --- & --- & --- & --- & --- \\
+Gemma-3-12B & 25\% & 0.63 & $-3.5^\dagger$ & $+0.1$ & $\mathbf{+0.9}$ & $-2.9$ & $+0.1$ & $-6.5^\dagger$ & $-4.5^\dagger$ & $-1.3$ & $-4.9^\dagger$ & $\mathbf{-1.0}$ \\
+\midrule
+\multicolumn{3}{l}{\textit{no judge:} math PRM vote$^\ast$} & \multicolumn{5}{c}{$+9.3^\dagger$ (Qwen3-4B's sets: $+5.4^\dagger$)} & \multicolumn{5}{c}{$+2.6$} \\
+\bottomrule
+\end{tabular}
+\vskip -0.08in
+\end{table*}
+
+\paragraph{Protocol.}
+For each judge we compare majority voting with four selectors without reasoning, which generate one token per call: one listwise call, a vote over three random orders, the listwise posterior over the same three calls (\cref{eq:listwise}) and the duel posterior (\cref{eq:duel}, $\tau^2{=}0$). Both posteriors are cross-fitted within each pool and $N$. The calibration pool consists of the natural sets of \cref{sec:diagnosis} with $N\in\{4,8\}$, the sizes at which, for cost, the judges added later were run; results for all $N$ are in \cref{app:method}. The two new pools hold Qwen3-8B's non-thinking candidates on 600 MATH training problems of levels 3--5 and 400 AIME problems from 1983--2023, with overlaps removed: 240 sets each with $N\in\{4,8\}$, majority 81.8\% and 63.7\%, $\rho=4.5$ and 1.8. Six experiments on the method were registered, with thresholds and analysis code fixed before their data existed: the duel posterior on Qwen3-8B and Qwen3-4B, a replication on DeepSeek, a confirmation on Llama-3.1-8B, two out-of-sample tests of the criterion, and a confirmation of the fused posterior on fresh problems (\cref{app:method,app:map,app:judges,app:confirm}); the plans, analysis code and SHA-256 manifests of the frozen inputs are in the supplementary material.
+
+\paragraph{The duel posterior across judges.}
+On the calibration sets the duel posterior beats voting for all seven judges in point estimate, significantly for Qwen3-8B ($+7.7$), Qwen3-32B ($+7.0$) and DeepSeek ($+5.8$), and it is the best of the four registered selectors for five of them (\cref{tab:main}). For Qwen3-32B, a judge added after the method was fixed, the registered test with a Bonferroni correction over three new judges passed ($+7.0$, 98.3\% interval $[+2.1,+12.3]$); for Gemma-3-12B and GLM-4-9B, whose duels discriminate least among the new judges, it failed. On all natural sets ($N$ up to 32) the registered rule beats voting for Qwen3-8B and DeepSeek but not for Qwen3-4B or Llama (\cref{tab:method,tab:confirm}). On the new pools it gains $+3.3$\ci{0.1}{6.6} and $+3.5$\ci{0.4}{6.5} points for Qwen3-8B and Qwen3-32B and ties voting for the other three judges. Across the 7 calibration rows and the 10 new-pool cells it is never significantly below voting, whereas one call is in 11 of these 17. The listwise posterior is equally safe on these cells. Paired on the same sets, the duel posterior beats it clearly only for Qwen3-8B on the calibration sets ($+6.1$\ci{1.5}{11.0}), and on the new pools the listwise posterior is better for Llama ($+4.0$\ci{0.9}{7.0}; post hoc, \cref{tab:posthoc-pairs}): the duels pay off where they discriminate well.
+
+% Moved before the post hoc baselines on 2026-12-07 (reviewer pass 2).
+% tab:ablation moved to app:method to fit the page limit (2026-12-07; inserted by assemble.py).
+
+\paragraph{What the rule needs.}
+% Source: gonogo/out/e6_duels/report_e6_checks.md, report_e6_em.md
+\Cref{tab:ablation} (\cref{app:method}) varies the rule on all natural sets of Qwen3-8B, Qwen3-4B and DeepSeek. Two choices matter. The first is the answer counts: the same order-balanced duels without counts fall below voting for every judge (by 0.4 to 19.3 points), whether aggregated by duels won (Copeland) or by consistent wins in both orders as in Pairwise Ranking Prompting \citep{qin2024prp}, and using the duels only to break majority ties gains at most 2.4 points. For Qwen3-8B the posterior beats this tie-break by $+4.4$\ci{0.9}{8.1} points, because strong duel evidence may overrule a unique majority (\cref{app:method}). The second is fitting per source and $N$: pooling $\delta$ and $\sigma^2$ keeps most of the gain, but one $\gamma$ for all groups halves it, since the weight of the counts falls from 1.2 at $N{=}4$ to 0.14 at $N{=}32$ (Qwen3-8B, MATH500). The general weight of \cref{eq:duel} matters where duel errors are shared within an answer: it turns Qwen3-4B's $-1.3$ into $+1.2$ (difference $+2.5$\ci{0.0}{4.9}). Fitted by EM without any correctness labels, it beats voting for all three judges and stays within 1.8 points of the supervised fit.
+
+\paragraph{Against scoring candidates one at a time (post hoc).}
+% Source: gonogo/out/baselines/report_baselines.md, baselines.json (baselines_analyze.py); plan baselines_plan.md, fixed
+% before any baseline score (amendment 1: readout without pre-fill)
+% Moved to app:baselines (2026-12-07, page limit): the sentence fixed by that plan (duels add nothing over pointwise
+% scoring for Qwen3-4B and GLM on the calibration sets and for four of five judges on the new pools).
+Scoring each candidate alone avoids position altogether. After the registered tests, with a plan fixed before any score (\cref{app:baselines}), we asked each judge whether a single solution is correct and summed $P(\text{Yes})$ over the candidates of each answer. This pointwise vote is a strong rival (\cref{tab:main}): on the calibration sets it lies within 1.5 points of the duel posterior for four judges and beats it for Qwen3-4B by $6.9$\ci{1.5}{12.1} points, at about a third of the duels' input; on the new pools it is ahead for four of five judges, by at most 2.9 points. It fails where the yes/no answer barely separates correct from wrong solutions (DeepSeek: $-13.6$ against voting). A math process reward model \citep{zhang2025prmlessons} gains $+9.3$\ci{5.2}{13.5} points on the calibration sets, $1.5$\ci{-3.1}{6.4} above Qwen3-8B's duel posterior, but $+2.6$\ci{-0.5}{5.7} on the new pools; an outcome reward model gains 3--5 points, and the generator's confidence does not beat voting (\cref{tab:bl-free}). The duel posterior's case is therefore robustness rather than a higher mean: it needs neither a reliable yes/no readout nor a trained scorer, and across the 17 judge--pool cells it never fell significantly below voting, while the pointwise vote did in two.
+
+\begin{table}[t]
+\centering
+\footnotesize
+% Source: gonogo/out/confirm/confirm_results.json (confirm_analyze.py, registered) and paper_confirm.json
+% (paper_confirm_numbers.py, post hoc rows); rows printed by paper_confirm_tex.py
+\caption{\textbf{Confirmation of the fused posterior on fresh problems} (pre-registered; 1{,}585 sets, majority 73.6\%). Gain over majority voting and the fused posterior's advantage (pp), averaged over five judges, with 95\% problem-bootstrap intervals. $^\ast$Null rejected (Holm, one-sided $\alpha{=}0.025$); H5 tests non-inferiority with a 2-point margin. $^\circ$Post hoc. Per judge and source: \cref{app:confirm}.}
+\label{tab:fused}
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{llll}
+\toprule
+rule & test & gain & fused $-$ rule \\
+\midrule
+%%FUSED_ROWS%%
+\bottomrule
+\end{tabular}
+\vskip -0.08in
+\end{table}
+
+\paragraph{Fusing the evidence (pre-registered).}
+% Source: gonogo/out/confirm/report_confirm.md, confirm_results.json (confirm_analyze.py); plan confirm_plan.md
+The fused posterior was designed after these baselines, so we tested it on fresh problems under a plan fixed before they were sampled (\cref{app:confirm}): 1{,}585 sets of Qwen3-8B's candidates on the MATH training and AIME problems left after the new pools, the five local judges, and every parameter frozen beforehand. Averaged over the judges, it beat voting and the three judge-only selectors by 3.3--5.4 points and stayed within the 2-point margin of the PRM vote; all five tests held under Holm's correction (\cref{tab:fused}). It did not beat the PRM vote ($+0.1$\ci{-1.1}{1.3}), which reads about a fifth of its input: it was ahead for Qwen3-32B ($+2.1$\ci{0.4}{4.0}), behind for Gemma ($-1.8$\ci{-3.2}{-0.3}), level for the other judges, and best in 5 of the 10 judge--source cells. Where a math PRM is available, the fused posterior is the selector we recommend, at the cost of the duels, $N$ pointwise calls and $N$ PRM passes; it is no longer training-free, and the duel posterior is its training-free part. On these sets the duel posterior gained $+1.0$\ci{-0.3}{2.3} points ($+2.8$ and $+3.7$ for Qwen3-8B and Qwen3-32B), $1.1$\ci{-0.0}{2.2} less than the pointwise vote, and like it fell significantly below voting in none of the ten cells (post hoc).
+% pointwise vote - duel posterior: out/confirm/paper_confirm.json, pw_minus_duel (paper_confirm_numbers.py)
+
+\begin{figure}[t]
+  \centering
+  % Source: gonogo/out/oos/oos_results.json (oos_analyze.py) and gonogo/out/judges/judges_results.json (judges_analyze.py)
+  % -> make_figures.fig_predict
+  \includegraphics[width=\columnwidth]{figures/predict.pdf}
+  \vskip -0.05in
+  \caption{\textbf{Registered predictions against observed gains} on the new pools (240 sets each). Circles: the first test, Qwen3-8B's five selectors, including one call with reasoning; diamonds: the second test, the duel posterior of four judges added later. $\hat\Delta$ follows from \cref{eq:predict} with $r$ and $d$ frozen on the calibration sets; bars are 95\% problem-bootstrap intervals of the observed gain. Filled: decisive cells, whose predicted sign was tested.}
+  \label{fig:predict}
+\end{figure}
+
+\paragraph{Predicting where duels pay off (pre-registered).}
+\label{sec:predict}
+% Sources: gonogo/out/oos/ (oos_plan.md, predictions.json, report_oos.md); gonogo/out/judges/ (judges_plan.md, predictions.json,
+% frozen_phase1.sha256, report_judges.md, judges_results.json)
+Two registered tests ask whether $r$ and $d$ from the calibration sets predict the gain on the new pools through \cref{eq:predict}. The first covered Qwen3-8B's selectors, including one call with reasoning, and all three of its criteria held: the single call's gain rose from MATH to AIME by $+8.2$\ci{0.9}{15.3} points (predicted $+10.0$), all six decisive cells had the predicted sign, and the interval of the prediction error $D=\Delta-\hat\Delta$ contained zero in all ten cells (\cref{tab:oos}). The second fixed four judges (\cref{fig:rd}), froze their predictions before any call on the new pools, and asked three questions of the duel posterior: no decisive cell of the wrong sign, at least seven of eight intervals of $D$ containing zero, and a larger observed gain for the judge with the highest predicted gain than for the one with the lowest. All three held. The only decisive cell, Qwen3-32B on AIME (predicted $+9.8$), gained $+6.3$\ci{1.2}{11.4}; all eight intervals of $D$ contained zero; and over both pools Qwen3-32B gained $+4.5$\ci{1.2}{7.8} points more than Gemma-3-12B (predicted $+6.6$). Over the 18 registered cells of both tests, predictions range from $-14$ to $+22$ points and the observed gains follow them (\cref{fig:predict}; post hoc fit statistics in \cref{app:judges}).
+The test is only as strong as the calibration: for Gemma, GLM and Llama, whose cells were not decisive, all six point predictions had the wrong sign. And the size did not transfer to the harder pool. On AIME every judge's duel posterior gained less than predicted ($D$ between $-3.6$ and $-6.4$), because break rates rose, while on the MATH problems the three weaker judges gained more than predicted (\cref{tab:judges-pools}). The criterion thus settles the sign where the calibration is decisive, but it overstates gains on problems harder than those it was calibrated on.
+% Moved to app:judges (2026-12-07, page limit): without new-pool labels, parameters fitted on the calibration sets and
+% applied unchanged keep the duel posterior within 1.5 points of the registered fit for all five judges (post hoc).
+% Moved to the appendix to fit the page limit (2026-12-06): the paragraph "New pools without their labels (post hoc)";
+% its numbers (transfer +2.8 / +3.5 not significant; EM -3.7 / -3.1 for Gemma / GLM) are in app:judges, Post hoc checks.
+
+% fig:pareto moved to app:compute to fit the page limit (2026-12-07).
+
+\paragraph{Compute.}
+% Source: gonogo/out/compute/report_compute.md (compute_pareto.py, exploratory)
+% Moved to app:judges (2026-12-07, page limit): the latency proxy (solving alone takes 4.4 times as many sequential
+% decoding steps as the duel pipeline with candidates sampled in parallel).
+Each selector adds prefill tokens to the candidates' generation but decodes only one token per call. \Cref{fig:pareto} places the selectors against voting over more samples of the same problem at equal cost. Voting gains less than two points from up to four times as many samples. At matched budget, the duel posterior beats it by $+4.7$\ci{0.9}{8.7} points on Qwen3-8B's 443 natural sets when a decoded token costs four prefill tokens ($+3.9$\ci{-0.1}{8.2} and $+5.7$\ci{1.9}{9.7} at weights of 1 and 10), whereas the listwise posterior ties it (\cref{app:compute}). Decoding changes the picture: Qwen3-8B solving the problem alone with reasoning, without any candidates, is $+9.9$\ci{3.3}{16.8} points more accurate than the duel pipeline at 0.4 times its cost, and selecting with reasoning is about as accurate as solving alone. The duel posterior is therefore a method for settings where the selector does not reason: a selector that cannot reason, a latency limit, or candidates that are already paid for.
+
+% ============================================================================
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+Without reasoning, listwise selection among sampled solutions was position-bound for every judge we tested, through the first slot for all but one, and position proved easier to cancel in the design of the queries than inside the model. The duel posterior does so with two prompts per pair of answers and a closed-form combination with the counts; it never fell significantly below voting and gained 6--8 points for three of seven judges on the calibration sets and 2.8--3.7 for two on new problems. Who benefits is visible in two numbers from a small labelled pool: a selector's fix and break rates, compared with $\rho$ of the target pool. In practice one can measure $\rho$ from labelled candidates, calibrate $r$ and $d$ of each available selector on a few hundred sets, and keep the cheapest whose interval of $r/d$ lies above $\rho$: the pointwise vote where the judge's yes/no answer separates correct from wrong solutions, as it did for most judges at a third of the duels' input (\cref{app:baselines}), and the duels where it does not. Where a reward model trained for the domain exists, its scores belong in the same posterior: on fresh problems the fused posterior beat each judge-only selector we tested but only matched the reward model's own vote, to which the judge added significantly only for Qwen3-32B (\cref{app:confirm}).
+
+\paragraph{Limitations.}
+All candidates come from Qwen3 in non-thinking mode, on math problems with checkable final answers. The open judges have at most 32B parameters, and the hosted one decodes without reasoning. The baselines that score candidates one at a time are post hoc (\cref{app:baselines}); the fused posterior built from them was designed after they had been seen, and its confirmation covers one generator and the two problem sources of the new pools, on which its weights were partly fitted. The duel posterior groups candidates by final answer, and its cost grows with the square of the number of distinct answers; the variants without labels or answer keys are post hoc (\cref{app:method}). Gains depend on the judge and shrink on new problems: three of seven judges gained significantly on the calibration sets, two on the new pools, and on all natural sets the registered rule does not beat voting for Qwen3-4B ($-1.3$). Fix and break rates transferred in sign but not in size: break rates rose on the harder pool, so the criterion overstated gains there, and with few decisive cells it gave weak predictions for the other judges. The second prediction test froze its predictions with a checksum manifest instead of the public commit its plan named (\cref{app:judges}). When decoding is affordable, a reasoning model solving alone is better and cheaper than any selector we tested over non-thinking candidates; with thinking-mode candidates, a perfect selector would add only $+5.1$\ci{2.5}{8.2} points to voting, and selection with reasoning tied voting in a registered test (\cref{app:map}). Judges differ in readout and serving (\cref{app:hosted}), and the diagnostic interventions take models outside their training inputs (\cref{app:diagnosis}).
+
+% ============================================================================
+\section*{Impact Statement}
+This paper presents work whose goal is to advance the field of Machine Learning. LLM-based selection and judging are used to filter model outputs and to produce training signal; showing that such selectors can be driven by presentation order, and giving a rule and a test for when they improve on voting, may reduce silent errors in these pipelines. We do not foresee specific negative societal consequences.
+
+\section*{AI Use Statement}
+An AI coding assistant was used to write and debug experiment and analysis code and figure scripts, to run the hosted-judge API calls and launch experiment runs, and to draft and edit parts of the text. All experimental designs, results and claims were checked by the authors, who take full responsibility for the content.

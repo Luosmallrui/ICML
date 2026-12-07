@@ -1,0 +1,14 @@
+40d3a0513aaaa1e3f29d7bbe7aa6cc5758dd60203c79151a0a2e7f6f91967083  <repo>/gonogo/out/confirm/confirm_plan.md
+b32d8094900a02ebd4ddd407c092bd16e70c2b61b346e4fc8c414ba73d031997  <repo>/gonogo/out/confirm/frozen_params.json
+8b9d8da1beed4df516afa4ff5999bda3ac7d20dadcc85afb87b39dbef5f4be99  <repo>/gonogo/data/confirm_problems.json
+76986a671bb1918a1dd3347d13d738107251e0b63c3e5e4ac1aaa9d5259b29a9  <repo>/gonogo/confirm_analyze.py
+400b85b80c0741c2eeaf0606620a28eb8e38f9237e8d992eaab47704c109c2bd  <repo>/gonogo/baselines_analyze.py
+b7d8018d78461f6b7275a3791b7382d0d9cc9cd0b5fc56b0a766c6c82585c8eb  <repo>/gonogo/baselines_run.py
+489129de4a79bcd4c7685737a9a43e795f68eecd0f5ce0c01768457c8fb66fcf  <repo>/gonogo/bayes_select.py
+0ff595e9d0e22dbc5ef4d810d31aca6621c6571ac2ecdacbb8e74507d404d0fe  <repo>/gonogo/e6_analyze.py
+b45671f41c07450b377b6009b1fd89fcfc5015b1bc239d3baa817206ca40fe90  <repo>/gonogo/e1_run.py
+3fbc3c31aa4ce8db0b9d3f06c7157004d804ff8b2b57a45b424c2906296da201  <repo>/gonogo/e6_run.py
+03d15ff2794ba2ca40ef620e3f8e3d55baa77226bd29296be10807f3bd7505ca  <repo>/gonogo/gen_candidates.py
+712f31b7aa6b9e2f2f335cd464bef8361cd0c0ce410635f4eae5bd0e2c6a2ee2  <repo>/gonogo/grade_candidates.py
+8a7c5b8d9f4c55d317dd6af8dc4e7681ce7d1163e5e428fb8fd69b6dbfb4fff7  <repo>/gonogo/e1_sets.py
+3b910bc9c7571a6d6eba9e925f5f148d6587c6b11d183c0ccf215d7dad25368a  <repo>/gonogo/common.py

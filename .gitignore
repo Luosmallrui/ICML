@@ -1,0 +1,22 @@
+# LaTeX build intermediates (main.pdf is tracked)
+main.aux
+main.bbl
+main.blg
+main.fdb_latexmk
+main.fls
+main.log
+main.out
+main.synctex.gz
+_build.log
+_main.txt
+
+# ICML template download (the .sty/.bst files in use are at the top level)
+_download/
+
+# rebuilt by method_rewrite/make_supplement.py from supplement/
+supplement.zip
+
+# personal identifiers checked by make_supplement.py, never committed
+method_rewrite/identifiers.local.txt
+
+__pycache__/
